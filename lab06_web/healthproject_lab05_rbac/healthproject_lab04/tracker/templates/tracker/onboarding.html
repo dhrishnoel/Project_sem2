@@ -1,0 +1,48 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Set up your health profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Set up your health profile</h1>
+<p>A few questions so your dashboard fits you. Everything can be changed later in “My profile”.</p></div></div>
+<form method="post" novalidate>{% csrf_token %}
+{{ form.non_field_errors }}
+<div class="grid split-even">
+    <div class="card">
+        <h2>About you</h2>
+        <div class="form-grid">
+            {% include 'tracker/_field.html' with field=form.full_name %}
+            {% include 'tracker/_field.html' with field=form.age %}
+            {% include 'tracker/_field.html' with field=form.gender %}
+            {% include 'tracker/_field.html' with field=form.height_cm %}
+            {% include 'tracker/_field.html' with field=form.weight_kg %}
+            {% include 'tracker/_field.html' with field=form.activity_level %}
+        </div>
+        {% include 'tracker/_field.html' with field=form.fitness_goal %}
+    </div>
+    <div class="card">
+        <h2>Optional: menstrual cycle tracking</h2>
+        <p class="muted small" style="margin-bottom:14px">Not everyone who menstruates wants to track it, and not everyone with a cycle is a woman, so this is a personal choice
+            for anyone. Leave it off if it is not relevant. <span id="female-hint" hidden><strong>Since you chose “Female”, you might find it useful — it is entirely optional.</strong></span></p>
+        <div class="check-line">{{ form.track_menstrual_cycle }}<label for="{{ form.track_menstrual_cycle.id_for_label }}">{{ form.track_menstrual_cycle.label }}</label></div>
+        {{ form.track_menstrual_cycle.errors }}
+        <div class="form-grid">
+            {% include 'tracker/_field.html' with field=form.avg_cycle_length %}
+            {% include 'tracker/_field.html' with field=form.avg_period_length %}
+        </div>
+        <p class="small muted">Do not know your averages? Keep the defaults — estimates improve automatically as you log periods.</p>
+    </div>
+</div>
+<div class="btn-row" style="margin-top:18px">
+    <button type="submit" class="btn-lg">Save and continue</button>
+    <button type="submit" name="skip" value="1" class="btn-ghost btn-lg" formnovalidate>Skip for now</button>
+</div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    const g = document.getElementById('{{ form.gender.id_for_label }}'), hint = document.getElementById('female-hint');
+    const sync = () => { hint.hidden = g.value !== 'female'; };
+    g.addEventListener('change', sync); sync();
+})();
+</script>
+{% endblock %}

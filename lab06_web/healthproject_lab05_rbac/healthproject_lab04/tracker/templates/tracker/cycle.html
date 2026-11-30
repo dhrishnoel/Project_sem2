@@ -1,0 +1,61 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Cycle tracking{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Menstrual cycle</h1><p>Optional and private. Only you can see this page; administrators only ever see anonymous totals.</p></div>
+{% if tracking %}<form method="post" action="{% url 'cycle_toggle' %}" data-confirm="Turn cycle tracking off? Your saved entries are kept.">{% csrf_token %}<button class="btn-ghost">Turn tracking off</button></form>{% endif %}</div>
+
+{% if not feature_on %}
+<div class="card"><p>Cycle tracking is currently switched off for the whole site by an administrator.</p></div>
+{% elif not tracking %}
+<div class="card" style="max-width:640px">
+    <h2>Cycle tracking is off</h2>
+    <p class="muted" style="margin-bottom:14px">You can turn it on if it is relevant to you: log period dates, see a calendar and get an estimated next period date. Turn it off again whenever you like.</p>
+    <form method="post" action="{% url 'cycle_toggle' %}">{% csrf_token %}<button>Turn on cycle tracking</button></form>
+</div>
+{% else %}
+<div class="stack">
+<div class="notice">{{ disclaimer }}</div>
+<div class="grid split">
+    <div class="card">
+        <h2>{{ month_label }} <span class="btn-row"><a class="btn btn-ghost btn-sm" href="?month={{ prev_month }}">←</a><a class="btn btn-ghost btn-sm" href="?month={{ next_month }}">→</a></span></h2>
+        <table class="calendar"><thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead><tbody>
+        {% for week in grid %}<tr>{% for d in week %}
+            <td class="{% if not d.in_month %}out{% endif %} {% if d.today %}today{% endif %} {% if d.period %}period{% elif d.predicted %}predicted{% endif %}">{{ d.day }}{% if d.symptom %}<i class="sym" title="Symptom logged"></i>{% endif %}</td>
+        {% endfor %}</tr>{% endfor %}
+        </tbody></table>
+        <div class="legend"><span><i class="lg period"></i>Logged period</span><span><i class="lg predicted"></i>Estimated period</span><span><i class="lg sym"></i>Symptom</span></div>
+    </div>
+    <div class="stack">
+        <div class="card">
+            <h2>Estimate</h2>
+            {% if pred %}
+                <div class="big-num">{{ pred.next_start|date:"j M" }}<small> – {{ pred.next_end|date:"j M" }}</small></div>
+                <p class="muted small">{% if pred.overdue_days %}{{ pred.overdue_days }} day{{ pred.overdue_days|pluralize }} past the estimate.{% else %}In {{ pred.days_until }} day{{ pred.days_until|pluralize }}.{% endif %}
+                    Based on {{ pred.basis }}: cycle ≈ {{ pred.cycle_length }} days, period ≈ {{ pred.period_length }} days{% if pred.cycles_used %} (from {{ pred.cycles_used }} recorded cycle{{ pred.cycles_used|pluralize }}){% endif %}.</p>
+                {% if pred.irregular %}<p class="small">Your recorded cycle lengths vary by more than a week, so this estimate may be less reliable.</p>{% endif %}
+                <p class="small muted">Last period started {{ pred.last_start|date:"j M Y" }}.</p>
+            {% else %}<p class="muted">Log a period to get an estimate. Until then, your profile averages ({{ profile.avg_cycle_length }}-day cycle) are used.</p>{% endif %}
+        </div>
+        <div class="card"><h2>Log a period</h2>
+            <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="form_name" value="period">{{ form_period.non_field_errors }}{{ form_period.as_p }}<button>Save period</button></form></div>
+        <div class="card"><h2>Log a symptom <span class="muted small">optional</span></h2>
+            <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="form_name" value="symptom">{{ form_symptom.non_field_errors }}{{ form_symptom.as_p }}<button>Save symptom</button></form></div>
+    </div>
+</div>
+<div class="grid split-even">
+    <div class="card"><h2>Cycle history</h2><div class="table-wrap"><table>
+        <thead><tr><th>Start</th><th>End</th><th class="num">Period (days)</th><th class="num">Cycle (days)</th><th></th></tr></thead><tbody>
+        {% for h in history %}<tr><td>{{ h.c.period_start|date:"j M Y" }}</td><td>{{ h.c.period_end|date:"j M Y"|default:"ongoing" }}</td><td class="num">{{ h.duration|default_if_none:"–" }}</td><td class="num">{{ h.cycle_length|default_if_none:"–" }}</td>
+            <td class="actions"><form method="post" action="{% url 'cycle_delete' h.c.id %}" data-confirm="Delete this period entry?">{% csrf_token %}<button class="btn-danger btn-sm">Delete</button></form></td></tr>
+        {% empty %}<tr><td colspan="5" class="empty">No periods logged yet.</td></tr>{% endfor %}
+        </tbody></table></div></div>
+    <div class="card"><h2>Recent symptoms</h2><div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th>Symptom</th><th>Severity</th><th></th></tr></thead><tbody>
+        {% for s in symptoms %}<tr><td>{{ s.date|date:"j M" }}</td><td>{{ s.get_symptom_display }}</td><td>{{ s.get_severity_display }}</td>
+            <td class="actions"><form method="post" action="{% url 'symptom_delete' s.id %}" data-confirm="Delete this symptom?">{% csrf_token %}<button class="btn-danger btn-sm">Delete</button></form></td></tr>
+        {% empty %}<tr><td colspan="4" class="empty">No symptoms logged.</td></tr>{% endfor %}
+        </tbody></table></div></div>
+</div>
+</div>
+{% endif %}
+{% endblock %}

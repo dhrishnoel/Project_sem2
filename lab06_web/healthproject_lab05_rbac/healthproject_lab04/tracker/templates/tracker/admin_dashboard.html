@@ -1,0 +1,51 @@
+{% extends 'tracker/admin_base.html' %}
+{% block title %}Admin overview{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Overview</h1><p>Signed in as <strong>{{ request.user.username }}</strong>. All figures are calculated live from the database.</p></div>
+    {% if request.user.is_staff %}<a class="btn btn-ghost" href="/admin/">Django admin →</a>{% endif %}</div>
+<div class="stack">
+<div class="grid cols-3">
+    <div class="card stat" style="--c:var(--brand)"><div class="label"><span class="dot"></span>Registered users</div><div class="value">{{ totals.users }}</div><div class="sub">{{ online_count }} online now</div></div>
+    <div class="card stat" style="--c:var(--steps)"><div class="label"><span class="dot"></span>Active users</div><div class="value">{{ totals.active_users }}</div><div class="sub">accounts that can log in</div></div>
+    <div class="card stat" style="--c:var(--danger)"><div class="label"><span class="dot"></span>Blocked users</div><div class="value">{{ totals.blocked_users }}</div><div class="sub"><a href="{% url 'admin_users' %}?status=blocked">Review →</a></div></div>
+    <div class="card stat" style="--c:var(--water)"><div class="label"><span class="dot"></span>Total health records</div><div class="value">{{ totals.total_records }}</div><div class="sub">{{ totals.daily_logs }} daily logs · {{ totals.workouts }} workouts · {{ totals.meals }} meals</div></div>
+    <div class="card stat" style="--c:var(--cal-in)"><div class="label"><span class="dot"></span>Records dated today</div><div class="value">{{ totals.today_records }}</div></div>
+    <div class="card stat" style="--c:var(--sleep)"><div class="label"><span class="dot"></span>New registrations (7 days)</div><div class="value">{{ totals.new_this_week }}</div></div>
+</div>
+
+<div class="grid split-even">
+    <div class="card"><h2>User registrations · 30 days</h2><div class="chart-box"><canvas id="regs"></canvas></div></div>
+    <div class="card"><h2>Most used tracking features</h2><div class="chart-box"><canvas id="usage"></canvas></div>
+        <p class="small muted" style="margin-top:8px">Cycle entries are counted anonymously. Administrators cannot view them.</p></div>
+</div>
+<div class="grid split">
+    <div class="card"><h2>Daily platform activity · 14 days</h2><div class="chart-box tall"><canvas id="platform"></canvas></div></div>
+    <div class="stack">
+        <div class="card"><h2>Recent activity</h2>
+            <ul class="feed">{% for a in activity|slice:":8" %}
+                <li><span class="kind">{{ a.kind }}</span><div><strong>{{ a.user.username }}</strong><div class="muted small">{{ a.when|timesince }} ago</div></div></li>
+            {% empty %}<li class="empty">No activity yet.</li>{% endfor %}</ul>
+            <p class="small muted">Details are hidden. Use Health records → Reveal when necessary (logged).</p></div>
+        {% include 'tracker/_session_card.html' %}
+    </div>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ chart|json_script:"chart-data" }}{{ reg_chart|json_script:"reg-data" }}{{ usage_chart|json_script:"usage-data" }}
+<script>
+const d = JSON.parse(document.getElementById('chart-data').textContent);
+buildChart('platform', c => ({ type: 'bar', data: { labels: d.labels, datasets: [
+    { label: 'Daily logs', data: d.logs, backgroundColor: c.steps, borderRadius: 4 },
+    { label: 'Workouts', data: d.workouts, backgroundColor: c.calOut, borderRadius: 4 },
+    { label: 'Meals', data: d.meals, backgroundColor: c.calIn, borderRadius: 4 } ] },
+    options: lineBarOpts({ plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 10 } } },
+        scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } }) }));
+const r = JSON.parse(document.getElementById('reg-data').textContent);
+buildChart('regs', c => ({ type: 'line', data: { labels: r.labels, datasets: [{ label: 'New users', data: r.values, borderColor: c.brand, backgroundColor: c.brand + '22', fill: true, tension: .3, pointRadius: 2 }] },
+    options: lineBarOpts({ scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { beginAtZero: true, ticks: { precision: 0 } } } }) }));
+const u = JSON.parse(document.getElementById('usage-data').textContent);
+buildChart('usage', c => ({ type: 'bar', data: { labels: u.labels, datasets: [{ label: 'Entries', data: u.values, backgroundColor: c.water, borderRadius: 5 }] },
+    options: lineBarOpts({ indexAxis: 'y', scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { grid: { display: false } } } }) }));
+</script>
+{% endblock %}

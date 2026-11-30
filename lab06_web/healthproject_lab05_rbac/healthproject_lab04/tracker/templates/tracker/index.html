@@ -1,0 +1,92 @@
+{% extends 'tracker/base.html' %}
+{% load static %}
+{% block title %}Track your health, one day at a time{% endblock %}
+{% block body %}
+<section id="home">
+ <div class="hero">
+  <div class="hero-inner">
+    <div>
+        <span class="eyebrow">💚 Your personal health companion</span>
+        <h1>Build healthier habits, <em>one day at a time.</em></h1>
+        <p class="lead">Personal Health Tracker brings your activity, meals, water intake and sleep into one clear dashboard, so you can see your progress and stay on top of your daily goals.</p>
+        <div class="btn-row">
+            {% if request.user.is_authenticated %}
+                <a class="btn btn-lg" href="{% url 'home' %}">Open my dashboard →</a>
+            {% else %}
+                <a class="btn btn-lg" href="{% url 'login' %}">Login</a>
+                <a class="btn btn-lg btn-ghost" href="{% url 'signup' %}">Create free account</a>
+            {% endif %}
+        </div>
+        {% if last_login and not request.user.is_authenticated %}<p class="muted small" style="margin-top:16px">🍪 Welcome back! You last logged in on {{ last_login }}.</p>{% endif %}
+    </div>
+
+    <div class="hero-preview" aria-hidden="true">
+        <div class="muted small" style="font-weight:700;letter-spacing:.06em;text-transform:uppercase">Today at a glance</div>
+        <div class="grid cols-2" style="margin-top:12px;gap:12px">
+            <div class="card stat" style="--c:var(--steps);padding:14px"><div class="label">Steps</div><div class="value" style="font-size:1.5rem">7,842</div><div class="bar"><i style="width:78%"></i></div></div>
+            <div class="card stat" style="--c:var(--water);padding:14px"><div class="label">Water</div><div class="value" style="font-size:1.5rem">1.8 L</div><div class="bar"><i style="width:72%"></i></div></div>
+            <div class="card stat" style="--c:var(--sleep);padding:14px"><div class="label">Sleep</div><div class="value" style="font-size:1.5rem">7.5 h</div><div class="bar"><i style="width:94%"></i></div></div>
+            <div class="card stat" style="--c:var(--cal-in);padding:14px"><div class="label">Calories</div><div class="value" style="font-size:1.5rem">1,640</div><div class="bar"><i style="width:82%"></i></div></div>
+        </div>
+        <div class="mini-bars"><i style="height:45%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:65%"></i><i style="height:80%"></i><i style="height:100%"></i></div>
+        <div class="muted small">Last 7 days · illustration</div>
+    </div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+  <div class="band-inner">
+    <div class="grid cols-4">
+        <div class="card big-stat"><div class="num" data-count="{{ totals.users }}">{{ totals.users }}</div><div class="lbl">Registered members</div></div>
+        <div class="card big-stat"><div class="num" data-count="{{ totals.workouts }}">{{ totals.workouts }}</div><div class="lbl">Activities logged</div></div>
+        <div class="card big-stat"><div class="num" data-count="{{ totals.meals }}">{{ totals.meals }}</div><div class="lbl">Meals tracked</div></div>
+        <div class="card big-stat"><div class="num" data-count="{{ totals.water_records }}">{{ totals.water_records }}</div><div class="lbl">Water intake records</div></div>
+    </div>
+    <p class="muted small" style="text-align:center;margin-top:14px">Live numbers from the Health Tracker database.</p>
+  </div>
+</section>
+
+<section class="band alt" id="about">
+  <div class="band-inner about-grid">
+    <div>
+        <span class="eyebrow">About</span>
+        <h1 style="font-size:2rem;margin:14px 0 12px">Small habits, tracked daily, build a healthier lifestyle.</h1>
+        <p class="muted">Personal Health Tracker is a web application for people who want a simple, private way to understand their daily health. Instead of guessing, you record what you do and eat, and the dashboard turns it into goals, charts and weekly trends.</p>
+        <ul class="check-list">
+            <li><strong>Private by design</strong> - every member only sees their own records.</li>
+            <li><strong>Goal driven</strong> - set targets for steps, water, sleep, calories and exercise.</li>
+            <li><strong>Reviewed by an administrator</strong> - admins can monitor activity and support members.</li>
+        </ul>
+    </div>
+    <figure>
+        <img src="{% static 'tracker/img.jpg' %}" alt="Healthy lifestyle">
+        <figcaption>Small habits, tracked daily, build a healthier lifestyle.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="features">
+  <div class="band-inner">
+    <div class="section-title">
+        <span class="eyebrow">Features</span>
+        <h1 style="font-size:2rem;margin-top:14px">Everything you need to track your health</h1>
+        <p>Five trackers and a progress centre, all in one place.</p>
+    </div>
+    <div class="grid cols-3">
+        <div class="card feature" style="--c:var(--steps)"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg></div><h3>Activity tracking</h3><p>Log daily steps and workouts with duration and calories burned. See your active minutes at a glance.</p></div>
+        <div class="card feature" style="--c:var(--cal-in)"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v8a3 3 0 0 0 3 3v7M7 3v8M10 3v8a3 3 0 0 1-3 3M18 3c-2 2-3 5-3 8s1 3 3 3v7"/></svg></div><h3>Nutrition tracking</h3><p>Record meals with calories and macronutrients - carbs, protein and fat - and compare against your daily target.</p></div>
+        <div class="card feature" style="--c:var(--water)"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></div><h3>Water tracking</h3><p>One-tap hydration logging, a daily goal and a live count of how much is left to drink.</p></div>
+        <div class="card feature" style="--c:var(--sleep)"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div><h3>Sleep tracking</h3><p>Track nightly sleep, review your history and see how often you reach your sleep goal.</p></div>
+        <div class="card feature" style="--c:var(--brand)"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg></div><h3>Progress charts</h3><p>Daily, weekly and monthly statistics with clear charts and goal-completion indicators.</p></div>
+        <div class="card feature" style="--c:var(--cal-out)"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></div><h3>Personal goals</h3><p>Choose your own targets and watch the progress bars fill up as you go through your day.</p></div>
+    </div>
+
+    <div class="cta-band" style="margin-top:56px">
+        <h1 style="font-size:2rem">Ready to start your health journey?</h1>
+        <p style="margin:10px 0 24px;opacity:.9">Log in or create a free account and set your first goal today.</p>
+        {% if request.user.is_authenticated %}<a class="btn btn-lg" href="{% url 'home' %}">Open my dashboard</a>{% else %}<a class="btn btn-lg" href="{% url 'login' %}">Login</a>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

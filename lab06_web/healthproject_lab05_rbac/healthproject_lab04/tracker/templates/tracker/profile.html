@@ -1,0 +1,25 @@
+{% extends 'tracker/base.html' %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My profile &amp; goals</h1><p>Your profile and health entries are private. You can change your health preferences here at any time.</p></div></div>
+<div class="grid split-even">
+    <div class="card">
+        <h2>Personal information &amp; health preferences</h2>
+        <div style="margin-bottom:16px">
+        {% if profile.profile_picture %}<img class="profile-picture" src="{{ profile.profile_picture.url }}" alt="Profile picture">{% else %}<span class="avatar" style="width:96px;height:96px;font-size:2rem">{{ request.user.username|slice:":1"|upper }}</span>{% endif %}
+        </div>
+        <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}{{ form.as_p }}
+            <button type="submit">Save profile</button>
+        </form>
+    </div>
+    <div class="card">
+        <h2>Daily health goals</h2>
+        <p class="muted small" style="margin-bottom:16px">These targets power the progress bars on your dashboard.</p>
+        <form method="post" novalidate>
+            {% csrf_token %}<input type="hidden" name="form_name" value="goals">{{ goals_form.as_p }}
+            <button type="submit">Save goals</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

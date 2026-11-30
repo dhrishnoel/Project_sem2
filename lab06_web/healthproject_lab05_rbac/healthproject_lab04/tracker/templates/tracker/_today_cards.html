@@ -1,0 +1,26 @@
+<div class="grid cols-4">
+    <div class="card stat" style="--c: var(--steps)">
+        <div class="label"><span class="dot"></span>Steps today</div>
+        <div class="value">{{ t.steps }}<small>/ {{ t.steps_goal }}</small></div>
+        <div class="bar"><i style="width: {{ t.steps_pct }}%"></i></div>
+        <div class="sub">{% if t.steps_pct >= 100 %}<span class="done-badge">✓ Goal reached</span>{% else %}{{ t.steps_pct }}% of your goal{% endif %}</div>
+    </div>
+    <div class="card stat" style="--c: var(--water)">
+        <div class="label"><span class="dot"></span>Water</div>
+        <div class="value">{{ t.water }}<small>L / {{ t.water_goal }} L</small></div>
+        <div class="bar"><i style="width: {{ t.water_pct }}%"></i></div>
+        <div class="sub">{% if t.water_remaining > 0 %}{{ t.water_remaining }} L still to drink{% else %}<span class="done-badge">✓ Fully hydrated</span>{% endif %}</div>
+    </div>
+    <div class="card stat" style="--c: var(--sleep)">
+        <div class="label"><span class="dot"></span>Sleep</div>
+        <div class="value">{{ t.sleep }}<small>h / {{ t.sleep_goal }} h</small></div>
+        <div class="bar"><i style="width: {{ t.sleep_pct }}%"></i></div>
+        <div class="sub">{% if t.sleep_pct >= 100 %}<span class="done-badge">✓ Well rested</span>{% else %}{{ t.sleep_pct }}% of your goal{% endif %}</div>
+    </div>
+    <div class="card stat" style="--c: var(--cal-in)">
+        <div class="label"><span class="dot"></span>Calories eaten</div>
+        <div class="value">{{ t.calories_in }}<small>/ {{ t.calorie_goal }} kcal</small></div>
+        <div class="bar"><i style="width: {{ t.calories_pct }}%"></i></div>
+        <div class="sub">{{ t.calories_burned }} kcal burned · {{ t.active_minutes }} min active</div>
+    </div>
+</div>

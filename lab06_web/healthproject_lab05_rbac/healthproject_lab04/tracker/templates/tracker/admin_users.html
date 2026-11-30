@@ -1,0 +1,36 @@
+{% extends 'tracker/admin_base.html' %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>User management</h1><p>{{ total }} user{{ total|pluralize }}{% if q or status %} match your filters{% endif %}.</p></div></div>
+<div class="card">
+    <form method="get" class="filter-row">
+        <input type="text" name="q" value="{{ q }}" placeholder="Search username, email or name" aria-label="Search users">
+        <select name="status" aria-label="Filter by status">
+            <option value="">All statuses</option><option value="active" {% if status == 'active' %}selected{% endif %}>Active</option><option value="blocked" {% if status == 'blocked' %}selected{% endif %}>Blocked</option>
+        </select>
+        <button class="btn-sm">Filter</button>{% if q or status %}<a class="btn btn-ghost btn-sm" href="{% url 'admin_users' %}">Clear</a>{% endif %}
+    </form>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Username</th><th>Email</th><th>Registered</th><th>Status</th><th class="num">Health records</th><th></th></tr></thead>
+        <tbody>
+        {% for row in user_rows %}{% with u=row.u %}
+            <tr>
+                <td><div class="user-cell">{% if u.profile.profile_picture %}<img src="{{ u.profile.profile_picture.url }}" alt="">{% else %}<span class="avatar">{{ u.username|slice:":1"|upper }}</span>{% endif %}<strong>{{ u.username }}</strong></div></td>
+                <td>{{ u.email|default:"-" }}</td>
+                <td class="small">{{ u.date_joined|date:"j M Y" }}</td>
+                <td>{% if not u.is_active %}<span class="badge inactive">Blocked</span>{% elif row.online %}<span class="badge online">Online</span>{% else %}<span class="badge active">Active</span>{% endif %}</td>
+                <td class="num">{{ row.records }}</td>
+                <td class="actions">
+                    <a class="btn btn-ghost btn-sm" href="{% url 'admin_user_detail' u.id %}">View</a>
+                    <form method="post" action="{% url 'toggle_user' u.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn-ghost btn-sm">{% if u.is_active %}Block{% else %}Activate{% endif %}</button></form>
+                    <a class="btn btn-danger btn-sm" href="{% url 'delete_user' u.id %}">Delete</a>
+                </td>
+            </tr>
+        {% endwith %}{% empty %}
+            <tr><td colspan="6" class="empty">No users found.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% include 'tracker/_pager.html' %}
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'tracker/admin_base.html' %}
+{% block title %}Confirm{% endblock %}
+{% block content %}
+<div class="card confirm-card">
+    <h1 style="font-size:1.5rem">{{ title }}</h1>
+    <p style="margin:12px 0">{{ message }}</p>
+    {% if details %}<ul class="detail-list">{% for d in details %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+    <form method="post" class="btn-row" style="margin-top:18px">{% csrf_token %}
+        <button class="btn-danger">{{ confirm_label }}</button>
+        <a class="btn btn-ghost" href="{% url cancel_url %}">Cancel</a>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends 'tracker/admin_base.html' %}
+{% block title %}{{ target.username }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>@{{ target.username }}</h1>
+        <p>{{ target.email|default:"no email" }} · {% if not target.is_active %}<span class="badge inactive">Blocked</span>{% elif online %}<span class="badge online">Online</span>{% else %}<span class="badge active">Active</span>{% endif %}</p></div>
+    <div class="btn-row">
+        <a class="btn btn-ghost" href="{% url 'admin_users' %}">← All users</a>
+        <form method="post" action="{% url 'toggle_user' target.id %}" class="inline">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn-ghost">{% if target.is_active %}Block{% else %}Activate{% endif %}</button></form>
+        <a class="btn btn-danger" href="{% url 'delete_user' target.id %}">Delete user</a>
+    </div>
+</div>
+<div class="stack">
+<div class="grid cols-4">
+    <div class="card stat"><div class="label">Registered</div><div class="value" style="font-size:1.3rem">{{ target.date_joined|date:"j M Y" }}</div></div>
+    <div class="card stat"><div class="label">Last login</div><div class="value" style="font-size:1.3rem">{% if target.last_login %}{{ target.last_login|date:"j M, H:i" }}{% else %}Never{% endif %}</div></div>
+    <div class="card stat"><div class="label">Health records</div><div class="value">{{ total_records }}</div><div class="sub">{{ counts.logs }} logs · {{ counts.workouts }} workouts · {{ counts.meals }} meals</div></div>
+    <div class="card stat"><div class="label">Last daily log</div><div class="value" style="font-size:1.3rem">{% if last_log %}{{ last_log|date:"j M Y" }}{% else %}None{% endif %}</div><div class="sub">Profile {% if profile_completed %}completed{% else %}not completed{% endif %}</div></div>
+</div>
+
+{% if not revealed %}
+<div class="card privacy-card">
+    <h2>Private health data is hidden</h2>
+    <p class="muted">Only account information is shown above. Open the person's health values only when needed for legitimate administration (for example investigating a bug or abuse report). Revealing is recorded in the audit log, and menstrual-cycle data is never shown.</p>
+    <form method="post" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="reveal" value="1"><button class="btn-ghost">Reveal health data (logged)</button></form>
+</div>
+{% else %}
+<div class="notice">Health data revealed. This access was recorded in the audit log.</div>
+<h2>Today</h2>
+{% include 'tracker/_today_cards.html' %}
+<div class="grid split-even">
+    <div class="card"><h2>Steps · 30 days</h2><div class="chart-box"><canvas id="cSteps"></canvas></div></div>
+    <div class="card"><h2>Calories eaten vs burned</h2><div class="chart-box"><canvas id="cCal"></canvas></div></div>
+    <div class="card"><h2>Water (L)</h2><div class="chart-box"><canvas id="cWater"></canvas></div></div>
+    <div class="card"><h2>Sleep (h)</h2><div class="chart-box"><canvas id="cSleep"></canvas></div></div>
+</div>
+<div class="card"><h2>Daily logs</h2>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th class="num">Water</th><th class="num">Sleep</th><th class="num">Steps</th><th>Mood</th></tr></thead><tbody>
+        {% for r in records %}<tr><td>{{ r.date|date:"D, j M Y" }}</td><td class="num">{{ r.water }} L</td><td class="num">{{ r.sleep }} h</td><td class="num">{{ r.steps }}</td><td>{{ r.mood }}/5</td></tr>
+        {% empty %}<tr><td colspan="5" class="empty">No daily logs.</td></tr>{% endfor %}
+        </tbody></table></div></div>
+{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if revealed %}
+{{ chart|json_script:"chart-data" }}
+<script>
+const rows = JSON.parse(document.getElementById('chart-data').textContent);
+goalBar('cSteps', rows, 'steps', 'steps', {{ profile.steps_goal }}, 'Steps');
+goalLine('cWater', rows, 'water', 'water', {{ profile.water_goal }}, 'Water (L)');
+goalLine('cSleep', rows, 'sleep', 'sleep', {{ profile.sleep_goal }}, 'Sleep (h)');
+caloriesChart('cCal', rows);
+</script>
+{% endif %}
+{% endblock %}

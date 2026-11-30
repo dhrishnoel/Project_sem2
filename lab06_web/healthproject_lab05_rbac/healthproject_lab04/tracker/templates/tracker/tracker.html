@@ -1,0 +1,29 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Daily log{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Daily log</h1><p>Record your water, sleep, steps and mood. One entry per day.</p></div></div>
+<div class="grid split-even">
+    <div class="card">
+        <h2>Add a new entry</h2>
+        <form action="{% url 'tracker' %}" method="POST" novalidate>
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="range-labels" style="margin-top:-10px"><span>Tired</span><span>Okay</span><span>Great</span></div>
+            <button type="submit">Save entry</button>
+        </form>
+    </div>
+    <div class="card">
+        <h2>Your last 7 entries <a class="small" href="{% url 'save' %}">All records →</a></h2>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Date</th><th class="num">Water (L)</th><th class="num">Sleep (h)</th><th class="num">Steps</th><th class="num">Weight</th></tr></thead>
+            <tbody>
+            {% for record in records %}
+                <tr><td>{{ record.date|date:"j M" }}</td><td class="num">{{ record.water }}</td><td class="num">{{ record.sleep }}</td><td class="num">{{ record.steps }}</td><td class="num">{% if record.weight_kg %}{{ record.weight_kg }}{% else %}–{% endif %}</td></tr>
+            {% empty %}
+                <tr><td colspan="5" class="empty">No health records available.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+    </div>
+</div>
+{% endblock %}

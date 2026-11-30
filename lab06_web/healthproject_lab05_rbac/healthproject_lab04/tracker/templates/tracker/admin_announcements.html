@@ -1,0 +1,23 @@
+{% extends 'tracker/admin_base.html' %}
+{% block title %}Announcements{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Announcements</h1><p>Active announcements are shown at the top of every user dashboard.</p></div></div>
+<div class="grid split">
+    <div class="stack">
+    {% for a in items %}
+        <div class="card announce-card">
+            <h2>{{ a.title }} {% if a.is_active %}<span class="badge active">Active</span>{% else %}<span class="badge inactive">Inactive</span>{% endif %}</h2>
+            <p>{{ a.message }}</p>
+            <p class="small muted">{{ a.get_level_display }} · {{ a.created_at|date:"j M Y" }}{% if a.created_by %} · by {{ a.created_by.username }}{% endif %}</p>
+            <div class="btn-row" style="margin-top:10px">
+                <a class="btn btn-ghost btn-sm" href="{% url 'edit_announcement' a.id %}">Edit</a>
+                <form method="post" action="{% url 'toggle_announcement' a.id %}">{% csrf_token %}<button class="btn-ghost btn-sm">{% if a.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>
+                <a class="btn btn-danger btn-sm" href="{% url 'delete_announcement' a.id %}">Delete</a>
+            </div>
+        </div>
+    {% empty %}<div class="card"><p class="empty">No announcements yet.</p></div>{% endfor %}
+    </div>
+    <div class="card"><h2>New announcement</h2>
+        <form method="post" novalidate>{% csrf_token %}{{ form.non_field_errors }}{{ form.as_p }}<button>Save announcement</button></form></div>
+</div>
+{% endblock %}

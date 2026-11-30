@@ -1,0 +1,17 @@
+{% extends 'tracker/base.html' %}
+{% block body %}
+<div class="admin-shell">
+    <aside class="admin-side" aria-label="Administration">
+        <p class="side-title">Administration</p>
+        <nav>
+            <a href="{% url 'admin_dashboard' %}" class="{% if section == 'dashboard' %}active{% endif %}">Overview</a>
+            <a href="{% url 'admin_users' %}" class="{% if section == 'users' %}active{% endif %}">Users</a>
+            <a href="{% url 'admin_records' %}" class="{% if section == 'records' %}active{% endif %}">Health records</a>
+            <a href="{% url 'admin_categories' %}" class="{% if section == 'categories' %}active{% endif %}">Categories</a>
+            <a href="{% url 'admin_announcements' %}" class="{% if section == 'announcements' %}active{% endif %}">Announcements</a>
+            <a href="{% url 'admin_settings' %}" class="{% if section == 'settings' %}active{% endif %}">Settings &amp; security</a>
+        </nav>
+    </aside>
+    <main class="admin-main">{% block content %}{% endblock %}</main>
+</div>
+{% endblock %}

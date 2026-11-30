@@ -1,0 +1,87 @@
+{% extends 'tracker/base.html' %}
+{% block title %}{{ period_label|capfirst }}ly report{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Your {{ period_label }}ly health report</h1>
+        <p>{{ range_start|date:"j M" }} – {{ range_end|date:"j M Y" }} · compared with the previous {{ ov.days }} days</p></div>
+    <span class="tabs"><a href="?range=weekly" class="{% if view == 'weekly' %}active{% endif %}">Weekly</a><a href="?range=monthly" class="{% if view == 'monthly' %}active{% endif %}">Monthly</a></span>
+</div>
+<div class="stack">
+<div class="grid split">
+    <div class="card">
+        <h2>Summary <span class="muted small">{{ ov.current.days_logged }} of {{ ov.days }} days logged</span></h2>
+        <div class="grid cols-4 mini-grid">
+            <div><div class="muted small">Avg daily steps</div><strong>{{ ov.current.avg_steps|default_if_none:"–" }}</strong></div>
+            <div><div class="muted small">Avg sleep</div><strong>{{ ov.current.avg_sleep|default_if_none:"–" }}{% if ov.current.avg_sleep %} h{% endif %}</strong></div>
+            <div><div class="muted small">Avg water</div><strong>{{ ov.current.avg_water|default_if_none:"–" }}{% if ov.current.avg_water %} L{% endif %}</strong></div>
+            <div><div class="muted small">Avg calories eaten</div><strong>{{ ov.current.avg_calories_in|default_if_none:"–" }}</strong></div>
+            <div><div class="muted small">Avg calories burned</div><strong>{{ ov.current.avg_calories_burned|default_if_none:"–" }}</strong></div>
+            <div><div class="muted small">Total workout time</div><strong>{{ ov.current.total_workout_minutes }} min</strong></div>
+            <div><div class="muted small">Workouts / week</div><strong>{{ ov.current.workouts_per_week }}</strong></div>
+            <div><div class="muted small">Avg weight</div><strong>{{ ov.current.avg_weight|default_if_none:"–" }}{% if ov.current.avg_weight %} kg{% endif %}</strong></div>
+        </div>
+        <p class="small muted" style="margin-top:14px">Steps, sleep and water are averaged over days with a daily log; calories eaten over days with a meal; calories burned over every day (rest days count as 0).</p>
+    </div>
+    <div class="card score-card">
+        <h2>Consistency score</h2>
+        <div class="gauge" style="--p:{{ ov.current.consistency.score }}"><span>{{ ov.current.consistency.score }}</span></div>
+        <p class="small" style="text-align:center">Goals fully met: <strong>{{ ov.current.goal_completion.pct }}%</strong> ({{ ov.current.goal_completion.met }} of {{ ov.current.goal_completion.checks }} daily checks)</p>
+        <div class="goal-row" style="--c:var(--steps)"><div class="top"><span>Steps</span><span>{{ ov.current.consistency.by_goal.steps }}%</span></div><div class="bar"><i style="width:{{ ov.current.consistency.by_goal.steps }}%"></i></div></div>
+        <div class="goal-row" style="--c:var(--water)"><div class="top"><span>Water</span><span>{{ ov.current.consistency.by_goal.water }}%</span></div><div class="bar"><i style="width:{{ ov.current.consistency.by_goal.water }}%"></i></div></div>
+        <div class="goal-row" style="--c:var(--sleep)"><div class="top"><span>Sleep</span><span>{{ ov.current.consistency.by_goal.sleep }}%</span></div><div class="bar"><i style="width:{{ ov.current.consistency.by_goal.sleep }}%"></i></div></div>
+        <div class="goal-row" style="--c:var(--cal-out)"><div class="top"><span>Exercise</span><span>{{ ov.current.consistency.by_goal.minutes }}%</span></div><div class="bar"><i style="width:{{ ov.current.consistency.by_goal.minutes }}%"></i></div></div>
+        <details class="small"><summary>How is this calculated?</summary><p class="muted">{{ consistency_text }}</p></details>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Trend: compared with the previous {{ ov.days }} days</h2>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Measure</th><th class="num">Now</th><th class="num">Before</th><th class="num">Change</th><th>Verdict</th></tr></thead>
+        <tbody>
+        {% for t in ov.trends %}
+            <tr><td>{{ t.label }}</td>
+                <td class="num">{{ t.current|default_if_none:"–" }}</td><td class="num">{{ t.previous|default_if_none:"–" }}</td>
+                <td class="num">{% if t.pct is not None %}{{ t.pct|stringformat:"+.1f" }}%{% else %}–{% endif %}</td>
+                <td><span class="trend {{ t.verdict|cut:' ' }}">{{ t.symbol }} {{ t.verdict|capfirst }}</span></td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% if ov.weight_trend %}<p class="small muted" style="margin-top:10px">Weight changed by {{ ov.weight_trend.change|stringformat:"+.1f" }} kg across this period{% if ov.weight_trend.verdict == 'improved' %} — toward your goal{% elif ov.weight_trend.verdict == 'declined' %} — away from your goal{% endif %}.</p>{% endif %}
+    <p class="small muted" style="margin-top:6px">A change smaller than ±5% is shown as “stable”. For calories eaten, “improved” means closer to your calorie goal.</p>
+</div>
+
+<div class="grid split-even">
+    <div class="card"><h2>Steps: now vs before</h2><div class="chart-box"><canvas id="cSteps"></canvas></div></div>
+    <div class="card"><h2>Sleep: now vs before</h2><div class="chart-box"><canvas id="cSleep"></canvas></div></div>
+    <div class="card"><h2>Water: now vs before</h2><div class="chart-box"><canvas id="cWater"></canvas></div></div>
+    <div class="card"><h2>Consistency by week</h2><div class="chart-box"><canvas id="cWeeks"></canvas></div></div>
+</div>
+
+<div class="card">
+    <h2>Insights</h2>
+    <ul class="insights">
+    {% for i in ov.insights %}<li class="{{ i.level }}"><strong>{{ i.title }}</strong><span>{{ i.text }}</span>{% if i.evidence %}<em>{{ i.evidence }}</em>{% endif %}</li>{% endfor %}
+    </ul>
+    <p class="small muted" style="margin-top:10px">{{ disclaimer }}</p>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ chart|json_script:"chart-data" }}
+<script>
+const d = JSON.parse(document.getElementById('chart-data').textContent);
+const legend = { plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 10 } } } };
+function compare(id, cur, prev, color, label) {
+    buildChart(id, c => ({ type: 'line', data: { labels: d.labels, datasets: [
+        { label: 'This {{ period_label }}', data: d[cur], borderColor: c[color], backgroundColor: c[color] + '22', fill: true, tension: .3, pointRadius: 2, borderWidth: 2.5 },
+        { label: 'Previous {{ period_label }}', data: d[prev], borderColor: c.ink, borderDash: [6, 5], tension: .3, pointRadius: 0, borderWidth: 1.5 } ] },
+        options: lineBarOpts(legend) }));
+}
+compare('cSteps', 'steps', 'prev_steps', 'steps');
+compare('cSleep', 'sleep', 'prev_sleep', 'sleep');
+compare('cWater', 'water', 'prev_water', 'water');
+buildChart('cWeeks', c => ({ type: 'bar', data: { labels: d.week_labels, datasets: [{ label: 'Consistency score', data: d.week_scores, backgroundColor: c.brand, borderRadius: 6, maxBarThickness: 44 }] },
+    options: lineBarOpts({ scales: { x: { grid: { display: false } }, y: { beginAtZero: true, max: 100 } } }) }));
+</script>
+{% endblock %}

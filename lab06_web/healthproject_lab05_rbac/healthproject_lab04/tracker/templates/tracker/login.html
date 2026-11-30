@@ -1,0 +1,40 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <h1>Welcome back</h1>
+    <p class="muted" style="margin-bottom:20px">Log in to your Health Tracker account.</p>
+
+    {% if last_login %}<div class="notice">🍪 Last login on this browser: {{ last_login }} <span class="small">(read from a cookie)</span></div>{% endif %}
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        {{ form.non_field_errors }}
+
+        <div class="field">
+            <label>Log in as</label>
+            {{ form.login_as }}
+        </div>
+        <div class="field">
+            <label for="{{ form.username.id_for_label }}">Username</label>
+            {{ form.username }}{{ form.username.errors }}
+        </div>
+        <div class="field">
+            <label for="{{ form.password.id_for_label }}">Password</label>
+            {{ form.password }}{{ form.password.errors }}
+        </div>
+        <div class="check-line">
+            {{ form.remember_me }}
+            <label for="{{ form.remember_me.id_for_label }}">Remember me <span class="muted small">(remembers your username for 30 days)</span></label>
+        </div>
+        <button type="submit" class="btn-lg" style="width:100%">Log in</button>
+    </form>
+    <div class="links">
+        <a href="{% url 'signup' %}">Create an account</a>
+        <a href="{% url 'password_reset' %}">Forgot your password?</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

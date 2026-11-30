@@ -1,0 +1,13 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Edit daily log{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Edit daily log</h1><p>Change any value and save. One record per day.</p></div></div>
+<div class="card" style="max-width:560px">
+    <form method="POST" novalidate>
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="range-labels" style="margin-top:-10px"><span>Tired</span><span>Okay</span><span>Great</span></div>
+        <div class="btn-row"><button type="submit">Update record</button><a class="btn btn-ghost" href="{% url 'save' %}">Cancel</a></div>
+    </form>
+</div>
+{% endblock %}

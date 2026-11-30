@@ -1,0 +1,31 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Workouts{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Workouts</h1><p>Log exercise sessions with duration and calories burned.</p></div></div>
+<div class="grid cols-3" style="margin-bottom:18px">
+    <div class="card stat" style="--c:var(--cal-out)"><div class="label"><span class="dot"></span>Burned today</div><div class="value">{{ t.calories_burned }}<small>kcal</small></div></div>
+    <div class="card stat" style="--c:var(--brand)"><div class="label"><span class="dot"></span>Active minutes</div><div class="value">{{ t.active_minutes }}<small>/ {{ t.active_goal }} min</small></div><div class="bar"><i style="width:{{ t.active_pct }}%"></i></div></div>
+    <div class="card stat" style="--c:var(--steps)"><div class="label"><span class="dot"></span>Steps today</div><div class="value">{{ t.steps }}<small>/ {{ t.steps_goal }}</small></div><div class="sub"><a href="{% if t.record %}{% url 'update' t.record.id %}{% else %}{% url 'tracker' %}{% endif %}">Update step count →</a></div></div>
+</div>
+<div class="grid split">
+    <div class="card">
+        <h2>Recent workouts</h2>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Date</th><th>Workout</th><th>Type</th><th class="num">Minutes</th><th class="num">kcal</th><th></th></tr></thead>
+            <tbody>
+            {% for w in items %}
+                <tr><td>{{ w.date|date:"j M" }}</td><td>{{ w.title }}</td><td>{{ w.get_activity_type_display }}</td><td class="num">{{ w.duration_minutes }}</td><td class="num">{{ w.calories_burned }}</td>
+                <td class="actions"><a class="btn btn-ghost btn-sm" href="{% url 'edit_workout' w.id %}">Edit</a>
+                <form method="post" action="{% url 'delete_workout' w.id %}" data-confirm="Delete this workout?">{% csrf_token %}<button class="btn-danger btn-sm">Delete</button></form></td></tr>
+            {% empty %}<tr><td colspan="6" class="empty">No workouts yet - log your first one!</td></tr>{% endfor %}
+            </tbody>
+        </table></div>
+    </div>
+    <div class="card">
+        <h2>{% if editing %}Edit workout{% else %}Add a workout{% endif %}</h2>
+        <form method="post" novalidate>{% csrf_token %}{{ form.as_p }}
+            <div class="btn-row"><button type="submit">{% if editing %}Save changes{% else %}Save workout{% endif %}</button>{% if editing %}<a class="btn btn-ghost" href="{% url 'workouts' %}">Cancel</a>{% endif %}</div>
+        </form>
+    </div>
+</div>
+{% endblock %}

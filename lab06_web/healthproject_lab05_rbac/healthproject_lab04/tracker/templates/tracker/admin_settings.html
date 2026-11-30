@@ -1,0 +1,25 @@
+{% extends 'tracker/admin_base.html' %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Settings &amp; security</h1><p>Your administrator account: <strong>{{ request.user.username }}</strong>. Access to these pages needs a login <em>and</em> the Admin role.</p></div></div>
+<div class="stack">
+<div class="grid split-even">
+    <div class="card"><h2>Admin profile</h2>
+        <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="form_name" value="profile">{{ profile_form.non_field_errors }}{{ profile_form.as_p }}<button>Save profile</button></form></div>
+    <div class="card"><h2>Change password</h2>
+        <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="form_name" value="password">{{ password_form.non_field_errors }}{{ password_form.as_p }}<button>Change password</button></form></div>
+</div>
+<div class="card"><h2>Administrator accounts <span class="muted small">{{ admin_accounts|length }} account{{ admin_accounts|length|pluralize }}</span></h2>
+    <p class="small muted" style="margin-bottom:10px">Administrator and superuser accounts are managed separately from registered users and are not listed under Users.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Status</th></tr></thead><tbody>
+        {% for a in admin_accounts %}<tr><td><strong>{{ a.username }}</strong>{% if a.pk == request.user.pk %} <span class="badge active">You</span>{% endif %}</td><td>{{ a.get_full_name|default:"-" }}</td><td>{{ a.email|default:"-" }}</td><td>{% if a.is_active %}<span class="badge active">Active</span>{% else %}<span class="badge inactive">Inactive</span>{% endif %}</td></tr>{% endfor %}
+        </tbody></table></div></div>
+<div class="card"><h2>Audit log <span class="muted small">latest 20 actions</span></h2>
+    <div class="table-wrap"><table>
+        <thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Detail</th></tr></thead><tbody>
+        {% for e in log %}<tr><td class="small">{{ e.created_at|date:"j M Y, H:i" }}</td><td>{{ e.admin.username|default:"(deleted)" }}</td><td><code>{{ e.action }}</code></td><td class="small">{{ e.detail }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="empty">Nothing logged yet.</td></tr>{% endfor %}
+        </tbody></table></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Nutrition &amp; Health Tips{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Tips Corner · Nutrition &amp; healthy habits</h1>
+        <p>Practical food guidance, balanced meal ideas, and personalized observations based on your logged meals.</p>
+    </div>
+    <a class="btn" href="{% url 'meals' %}">Log a meal →</a>
+</div>
+
+<div class="stack">
+    <!-- Personalized nutrition section -->
+    <section class="card">
+        <h2>
+            <span>Personalized nutrition insights</span>
+            <span class="tip-tag">Last {{ analysis.days }} days</span>
+        </h2>
+
+        {% if analysis.has_enough_data %}
+            <div class="grid cols-4 mini-grid" style="margin-bottom:16px">
+                <div><div class="muted small">Avg calories / day</div><strong>{{ analysis.summary.avg_calories }} <small class="muted">/ {{ analysis.summary.calorie_goal }} kcal</small></strong></div>
+                <div><div class="muted small">Avg protein / day</div><strong>{{ analysis.summary.avg_protein }} g</strong></div>
+                <div><div class="muted small">Avg fiber / day</div><strong>{{ analysis.summary.avg_fiber }} g</strong></div>
+                <div><div class="muted small">Avg carbs / fat</div><strong>{{ analysis.summary.avg_carbs }} g / {{ analysis.summary.avg_fat }} g</strong></div>
+            </div>
+            <p class="small muted" style="margin-bottom:14px">
+                Calculated from {{ analysis.total_meals }} logged meal{{ analysis.total_meals|pluralize }} across {{ analysis.meal_days }} day{{ analysis.meal_days|pluralize }}{% if analysis.avg_water %} · Avg water {{ analysis.avg_water }} L/day{% endif %}.
+            </p>
+            <ul class="insights">
+                {% for rec in analysis.recommendations %}
+                <li class="{{ rec.level }}">
+                    <div><span class="tip-tag">{{ rec.tag }}</span></div>
+                    <strong style="margin-top:4px">{{ rec.title }}</strong>
+                    <span>{{ rec.text }}</span>
+                    {% if rec.evidence %}<em>{{ rec.evidence }}</em>{% endif %}
+                    {% if rec.suggestions %}
+                    <div class="rec-suggestions">
+                        {% for s in rec.suggestions %}<span>{{ s }}</span>{% endfor %}
+                    </div>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="notice" style="margin-bottom:10px">
+                {% if analysis.total_meals == 0 %}
+                    You haven't logged any meals in the last {{ analysis.days }} days yet.
+                {% else %}
+                    You have logged {{ analysis.total_meals }} meal{{ analysis.total_meals|pluralize }} across {{ analysis.meal_days }} day{{ analysis.meal_days|pluralize }}.
+                {% endif %}
+                Log at least <strong>3 meals across 2 or more days</strong> to unlock personalized protein, fiber, and meal-balance suggestions. Until then, explore the general balanced nutrition guides below.
+            </div>
+            <a class="btn btn-ghost btn-sm" href="{% url 'meals' %}">+ Add meals to unlock personal trends</a>
+        {% endif %}
+    </section>
+
+    <!-- Nutrient spotlights: Protein, Fiber, Iron, Calcium -->
+    <div>
+        <h2 style="margin-bottom:12px">Foods by key nutrient</h2>
+        <div class="grid cols-2">
+            {% for sp in spotlights %}
+            <article class="card nutrient-card" style="--c:{{ sp.color }};margin-bottom:0">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                    <h3>{{ sp.title }}</h3>
+                    <span class="tip-tag">{{ sp.badge }}</span>
+                </div>
+                <p class="small muted">{{ sp.summary }}</p>
+                <ul>
+                    {% for item in sp.foods %}<li>{{ item }}</li>{% endfor %}
+                </ul>
+                {% if sp.tip %}
+                <p class="small" style="margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--surface-2)"><strong>Tip:</strong> {{ sp.tip }}</p>
+                {% endif %}
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Balanced plate & meal ideas -->
+    <div class="grid split-even">
+        <section class="card">
+            <h2>{{ meal_ideas.balanced_plate.title }}</h2>
+            <ul class="check-list">
+                {% for pt in meal_ideas.balanced_plate.points %}<li>{{ pt }}</li>{% endfor %}
+            </ul>
+        </section>
+        <section class="card">
+            <h2>{{ meal_ideas.hydration.title }}</h2>
+            <ul class="check-list">
+                {% for pt in meal_ideas.hydration.points %}<li>{{ pt }}</li>{% endfor %}
+            </ul>
+        </section>
+    </div>
+
+    <div class="grid split-even">
+        <section class="card">
+            <h2>{{ meal_ideas.breakfast.title }}</h2>
+            <ul style="padding-left:20px">
+                {% for idea in meal_ideas.breakfast.ideas %}<li style="margin-bottom:8px">{{ idea }}</li>{% endfor %}
+            </ul>
+        </section>
+        <section class="card">
+            <h2>{{ meal_ideas.lunch_dinner.title }}</h2>
+            <ul style="padding-left:20px">
+                {% for idea in meal_ideas.lunch_dinner.ideas %}<li style="margin-bottom:8px">{{ idea }}</li>{% endfor %}
+            </ul>
+        </section>
+    </div>
+
+    <!-- Smart snack swaps & everyday habits -->
+    <div class="grid split">
+        <section class="card">
+            <h2>{{ meal_ideas.snacks.title }}</h2>
+            {% for from_txt, to_txt in meal_ideas.snacks.swaps %}
+            <div class="swap-item">
+                <span class="swap-from">{{ from_txt }}</span>
+                <span class="swap-to">→ {{ to_txt }}</span>
+            </div>
+            {% endfor %}
+        </section>
+
+        <aside class="card">
+            <h2>Core healthy habits</h2>
+            <article><h3>💧 Stay hydrated</h3><p class="muted small">Aim for 2–3 litres of water daily depending on activity and climate.</p></article>
+            <article><h3>😴 Sleep well</h3><p class="muted small">Aim for 7–9 hours of sleep each night for recovery and appetite balance.</p></article>
+            <article><h3>🚶 Move often</h3><p class="muted small">Target 8,000–10,000 steps a day or short walks after meals.</p></article>
+            <article style="margin-bottom:0"><h3>🥗 Track consistently</h3><p class="muted small">Logging meals and daily habits helps spot trends without guesswork.</p></article>
+        </aside>
+    </div>
+
+    <p class="small muted">{{ disclaimer }}</p>
+</div>
+{% endblock %}

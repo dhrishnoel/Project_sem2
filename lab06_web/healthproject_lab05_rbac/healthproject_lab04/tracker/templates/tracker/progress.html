@@ -1,0 +1,62 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Progress{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Progress</h1><p>Your statistics, charts and goal completion.</p></div>
+    <div class="tabs">
+        <a href="?range=daily" class="{% if view == 'daily' %}active{% endif %}">Daily</a>
+        <a href="?range=weekly" class="{% if view == 'weekly' %}active{% endif %}">Weekly</a>
+        <a href="?range=monthly" class="{% if view == 'monthly' %}active{% endif %}">Monthly</a>
+    </div>
+</div>
+
+{% if view == 'daily' %}
+<div class="stack">
+    <form method="get" class="btn-row"><input type="hidden" name="range" value="daily">
+        <label for="d" style="margin:0">Day</label><input id="d" type="date" name="date" value="{{ day|date:'Y-m-d' }}" max="{% now 'Y-m-d' %}" style="width:auto"><button class="btn-sm">Show</button></form>
+    {% include 'tracker/_today_cards.html' %}
+    <div class="grid split-even">
+        <div class="card">
+            <h2>Goal completion <span class="muted small">{{ goals_met }}/4 core goals</span></h2>
+            <div class="goal-row" style="--c:var(--steps)"><div class="top"><span>Steps {% if t.steps_pct >= 100 %}<span class="done-badge">✓</span>{% endif %}</span><span>{{ t.steps_pct }}%</span></div><div class="bar"><i style="width:{{ t.steps_pct }}%"></i></div></div>
+            <div class="goal-row" style="--c:var(--water)"><div class="top"><span>Water {% if t.water_pct >= 100 %}<span class="done-badge">✓</span>{% endif %}</span><span>{{ t.water_pct }}% · {{ t.water_remaining }} L left</span></div><div class="bar"><i style="width:{{ t.water_pct }}%"></i></div></div>
+            <div class="goal-row" style="--c:var(--sleep)"><div class="top"><span>Sleep {% if t.sleep_pct >= 100 %}<span class="done-badge">✓</span>{% endif %}</span><span>{{ t.sleep_pct }}%</span></div><div class="bar"><i style="width:{{ t.sleep_pct }}%"></i></div></div>
+            <div class="goal-row" style="--c:var(--cal-out)"><div class="top"><span>Exercise {% if t.active_pct >= 100 %}<span class="done-badge">✓</span>{% endif %}</span><span>{{ t.active_pct }}%</span></div><div class="bar"><i style="width:{{ t.active_pct }}%"></i></div></div>
+        </div>
+        <div class="card"><h2>Macronutrients</h2>
+            {% if t.meal_count %}<div class="chart-box"><canvas id="macros"></canvas></div>{% else %}<p class="empty">No meals logged on this day.</p>{% endif %}
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="stack">
+    <div class="grid cols-4">
+        <div class="card stat" style="--c:var(--steps)"><div class="label"><span class="dot"></span>Avg steps / day</div><div class="value">{{ p.avg_steps }}</div><div class="sub">Goal hit on {{ p.steps_days_hit }} of {{ p.days }} days</div></div>
+        <div class="card stat" style="--c:var(--water)"><div class="label"><span class="dot"></span>Avg water / day</div><div class="value">{{ p.avg_water }}<small>L</small></div><div class="sub">Goal hit on {{ p.water_days_hit }} of {{ p.days }} days</div></div>
+        <div class="card stat" style="--c:var(--sleep)"><div class="label"><span class="dot"></span>Avg sleep / night</div><div class="value">{{ p.avg_sleep }}<small>h</small></div><div class="sub">Goal hit on {{ p.sleep_days_hit }} of {{ p.days }} days</div></div>
+        <div class="card stat" style="--c:var(--cal-out)"><div class="label"><span class="dot"></span>Exercise total</div><div class="value">{{ p.total_minutes }}<small>min</small></div><div class="sub">{{ p.total_burned }} kcal burned</div></div>
+    </div>
+    <p class="muted small">Averages use the {{ p.days_logged }} day{{ p.days_logged|pluralize }} you logged in the last {{ p.days }}.</p>
+    <div class="grid split-even">
+        <div class="card"><h2>Steps</h2><div class="chart-box"><canvas id="cSteps"></canvas></div></div>
+        <div class="card"><h2>Water (litres)</h2><div class="chart-box"><canvas id="cWater"></canvas></div></div>
+        <div class="card"><h2>Sleep (hours)</h2><div class="chart-box"><canvas id="cSleep"></canvas></div></div>
+        <div class="card"><h2>Calories eaten vs burned</h2><div class="chart-box"><canvas id="cCal"></canvas></div></div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if view == 'daily' %}
+{% if t.meal_count %}<script>macroDonut('macros', {{ t.carbs }}, {{ t.protein }}, {{ t.fat }});</script>{% endif %}
+{% else %}
+{{ chart|json_script:"chart-data" }}
+<script>
+const rows = JSON.parse(document.getElementById('chart-data').textContent);
+goalBar('cSteps', rows, 'steps', 'steps', {{ request.user.profile.steps_goal }}, 'Steps');
+goalLine('cWater', rows, 'water', 'water', {{ request.user.profile.water_goal }}, 'Water (L)');
+goalLine('cSleep', rows, 'sleep', 'sleep', {{ request.user.profile.sleep_goal }}, 'Sleep (h)');
+caloriesChart('cCal', rows);
+</script>
+{% endif %}
+{% endblock %}

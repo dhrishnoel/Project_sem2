@@ -1,0 +1,55 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Cookie settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Cookie centre</h1><p>See, create, update and delete the cookies this site stores in your browser. Passwords are never stored in cookies.</p></div></div>
+
+<div class="stack">
+<div class="card">
+    <h2>1 · READ - cookies the server received <span class="badge">request.COOKIES</span></h2>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Name</th><th>Value</th><th>What it is for</th><th></th></tr></thead>
+        <tbody>
+        {% for c in rows %}
+            <tr><td><code>{{ c.name }}</code></td><td class="mono">{{ c.value }}</td><td class="muted">{{ c.purpose }}</td>
+            <td class="actions">{% if c.editable %}<form method="post" data-confirm="Delete cookie {{ c.name }}?">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="name" value="{{ c.name }}"><button class="btn-danger btn-sm">Delete</button></form>{% endif %}</td></tr>
+        {% empty %}
+            <tr><td colspan="4" class="empty">No cookies yet. Create one below.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    <h3 style="margin:18px 0 8px">Cookies visible to JavaScript <span class="badge">document.cookie</span></h3>
+    <pre class="cookie-view" id="js-cookies">…</pre>
+    <p class="muted small" style="margin-top:8px">Notice that <code>sessionid</code> is <strong>missing</strong> from the JavaScript list: it is marked <em>HttpOnly</em>, so scripts (and attackers' scripts) cannot read it.</p>
+</div>
+
+<div class="grid split-even">
+    <div class="card">
+        <h2>2 · CREATE / UPDATE a cookie</h2>
+        <form method="post" novalidate>{% csrf_token %}
+            <div class="field"><label for="action">What do you want to do?</label>
+                <select id="action" name="action"><option value="create">Create a new cookie</option><option value="update">Update an existing cookie</option></select></div>
+            <div class="field"><label for="name">Cookie name</label>
+                <input id="name" name="name" type="text" list="names" placeholder="theme  or  demo_colour" required>
+                <datalist id="names"><option value="theme"><option value="remembered_username"><option value="last_login_at"><option value="demo_colour"></datalist>
+                <span class="helptext">Allowed: theme, remembered_username, last_login_at, or demo_ + letters/numbers.</span></div>
+            <div class="field"><label for="value">Value</label><input id="value" name="value" type="text" placeholder="dark" maxlength="100" required></div>
+            <div class="field"><label for="lifetime">Expires after</label>
+                <select id="lifetime" name="lifetime">
+                    <option value="session">When the browser closes (session cookie)</option>
+                    <option value="minute">1 minute</option><option value="hour">1 hour</option><option value="day">1 day</option>
+                    <option value="month">30 days</option><option value="year" selected>1 year</option></select></div>
+            <button type="submit">Save cookie</button>
+        </form>
+    </div>
+    <div class="card">
+        <h2>3 · DELETE / clear</h2>
+        <p class="muted" style="margin-bottom:14px">Remove every preference cookie (theme, remembered username, last login and demo cookies). Your login session is <strong>not</strong> affected - logging out is what destroys that.</p>
+        <form method="post" data-confirm="Clear all preference cookies?">{% csrf_token %}<input type="hidden" name="action" value="clear_all"><button class="btn-danger">Clear all preference cookies</button></form>
+        <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+        <h3>Theme (set from JavaScript)</h3>
+        <p class="muted small" style="margin:6px 0 12px">The sun button in the top bar writes the <code>theme</code> cookie with <code>document.cookie</code>; the server reads it to draw the page in the right colours.</p>
+        <p>Current theme cookie: <code>{{ theme }}</code></p>
+    </div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,511 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Meals &amp; Nutrition{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Meals &amp; nutrition</h1>
+        <p>Search foods, enter grams or serving size, and let HealthTracker calculate calories and macros automatically.</p>
+    </div>
+    <a class="btn btn-ghost" href="{% url 'tips' %}">Nutrition guide &amp; tips →</a>
+</div>
+
+<div class="grid cols-3" style="margin-bottom:18px">
+    <div class="card stat" style="--c:var(--cal-in)">
+        <div class="label"><span class="dot"></span>Calories today</div>
+        <div class="value">{{ t.calories_in }}<small>/ {{ t.calorie_goal }} kcal</small></div>
+        <div class="bar"><i style="width:{{ t.calories_pct }}%"></i></div>
+        <div class="sub">{% if t.calorie_goal > t.calories_in %}{{ t.calorie_goal|add:"0" }} kcal daily target{% else %}Daily calorie target reached{% endif %}</div>
+    </div>
+    <div class="card stat" style="--c:var(--steps)">
+        <div class="label"><span class="dot"></span>Macros &amp; fiber today</div>
+        <div class="macro">
+            <span><i style="background:var(--cal-in)"></i>Carbs {{ t.carbs }} g</span>
+            <span><i style="background:var(--steps)"></i>Protein {{ t.protein }} g</span>
+            <span><i style="background:var(--cal-out)"></i>Fat {{ t.fat }} g</span>
+            <span><i style="background:var(--brand)"></i>Fiber {{ t.fiber }} g</span>
+        </div>
+    </div>
+    <div class="card stat" style="--c:var(--brand)">
+        <div class="label"><span class="dot"></span>Meals today</div>
+        <div class="value">{{ t.meal_count }}</div>
+        <div class="sub">{{ food_count }} standardized foods in catalog</div>
+    </div>
+</div>
+
+<div class="meal-layout">
+    <div class="card">
+        <h2>
+            <span>{% if editing %}Edit meal{% else %}Log a meal{% endif %}</span>
+            <span class="muted small">Auto-calculated per 100 g</span>
+        </h2>
+
+        {% if meal_errors %}
+        <ul class="errorlist" role="alert">
+            {% for err in meal_errors %}<li>{{ err }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+
+        {% if editing and not initial_items %}
+        <div class="notice">
+            This meal was saved before item-level tracking. Search and add foods below to update its items and recalculate nutrition.
+        </div>
+        {% endif %}
+
+        <form method="post" id="meal-builder-form" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="items_json" id="items-json-input" value="[]">
+
+            <div class="form-grid">
+                <p>
+                    <label for="meal-date">Date</label>
+                    <input type="date" id="meal-date" name="date" value="{{ builder_date }}" max="{{ today|date:'Y-m-d' }}" required>
+                </p>
+                <p>
+                    <label for="meal-type">Meal category</label>
+                    <select id="meal-type" name="meal_type" required>
+                        {% for val, label in meal_types %}
+                        <option value="{{ val }}" {% if builder_meal_type == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </p>
+            </div>
+
+            <p>
+                <label for="meal-name-optional">Meal label <span class="muted small">(optional — auto-filled from selected foods)</span></label>
+                <input type="text" id="meal-name-optional" name="meal_name" maxlength="200" value="{{ builder_meal_name }}" placeholder="Leave blank to auto-name from foods (e.g. Puttu + Kadala Curry)">
+            </p>
+
+            <div class="food-search-box">
+                <label for="food-search-input">Search foods</label>
+                <div class="food-search-controls">
+                    <input type="text" id="food-search-input" autocomplete="off" placeholder="Type rice, chapati, dosa, puttu, fish curry, egg, banana...">
+                    <select id="food-category-filter" aria-label="Filter by food category">
+                        <option value="">All categories</option>
+                        {% for val, label in food_categories %}
+                        <option value="{{ val }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div id="food-results" class="food-results" role="listbox" aria-label="Food suggestions" hidden></div>
+            </div>
+
+            <div id="food-preview" class="food-preview" hidden>
+                <div class="food-preview-head">
+                    <div>
+                        <strong id="preview-name"></strong>
+                        <div class="small muted" id="preview-meta"></div>
+                    </div>
+                    <span class="badge active" id="preview-category"></span>
+                </div>
+
+                <div class="small muted">Standard nutrition per 100 g:</div>
+                <div class="nutrition-pills" id="preview-per100g"></div>
+
+                <div class="qty-row">
+                    <div>
+                        <label for="preview-grams">Quantity (grams)</label>
+                        <input type="number" id="preview-grams" min="1" max="5000" step="1" value="100">
+                    </div>
+                    <div>
+                        <div class="small muted" style="margin-bottom:6px">Quick portions</div>
+                        <div class="serving-pills" id="serving-pills"></div>
+                    </div>
+                </div>
+
+                <div class="calc-live">
+                    <div class="calc-live-nums" id="preview-calculated"></div>
+                    <button type="button" id="add-food-btn" class="btn-sm">+ Add to meal</button>
+                </div>
+            </div>
+
+            <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                    <strong style="font-size:.95rem">Foods in this meal (<span id="meal-item-count">0</span>)</strong>
+                    <span class="small muted">Edit grams anytime</span>
+                </div>
+                <div id="meal-items-list" class="meal-items-list"></div>
+                <p id="meal-items-empty" class="small muted" style="margin-bottom:14px">Search and select one or more foods above to build your meal.</p>
+            </div>
+
+            <div id="meal-totals-bar" class="meal-totals-bar" hidden>
+                <div>
+                    <div class="small muted">Meal total</div>
+                    <strong id="total-kcal">0 kcal</strong>
+                </div>
+                <div class="small" id="total-macros" style="font-weight:700"></div>
+            </div>
+
+            <div class="btn-row">
+                <button type="submit" id="save-meal-btn">{% if editing %}Save changes{% else %}Save meal{% endif %}</button>
+                {% if editing %}<a class="btn btn-ghost" href="{% url 'meals' %}">Cancel</a>{% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>
+            <span>Logged meals</span>
+            <select id="meal-filter-type" aria-label="Filter logged meals by type" style="width:auto;padding:6px 10px;font-size:.82rem">
+                <option value="">All meals</option>
+                {% for val, label in meal_types %}
+                <option value="{{ val }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Meal</th>
+                        <th>Foods</th>
+                        <th class="num">kcal</th>
+                        <th class="num">C / P / F / Fib (g)</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="logged-meals-body">
+                {% for m in items %}
+                    <tr data-meal-type="{{ m.meal_type }}">
+                        <td>{{ m.date|date:"j M" }}</td>
+                        <td><span class="badge">{{ m.get_meal_type_display }}</span></td>
+                        <td>
+                            <strong>{{ m.name }}</strong>
+                            {% with subitems=m.items.all %}
+                            {% if subitems %}
+                            <div class="item-chips">
+                                {% for it in subitems %}
+                                <span class="item-chip">{{ it.food_name }} · {{ it.quantity_g|floatformat:"-1" }} g ({{ it.calories|floatformat:0 }} kcal)</span>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td class="num"><strong>{{ m.calories }}</strong></td>
+                        <td class="num small">{{ m.carbs_g|floatformat:"-1" }} / {{ m.protein_g|floatformat:"-1" }} / {{ m.fat_g|floatformat:"-1" }} / {{ m.fiber_g|floatformat:"-1" }}</td>
+                        <td class="actions">
+                            <a class="btn btn-ghost btn-sm" href="{% url 'edit_meal' m.id %}">Edit</a>
+                            <form method="post" action="{% url 'delete_meal' m.id %}" data-confirm="Delete this meal?">{% csrf_token %}<button class="btn-danger btn-sm">Delete</button></form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="empty">No meals logged yet. Search a food on the left to log your first meal!</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ popular_foods|json_script:"popular-foods-data" }}
+{{ initial_items|json_script:"initial-meal-items" }}
+<script>
+(() => {
+    const searchUrl = "{% url 'food_search_api' %}";
+    const popularFoods = JSON.parse(document.getElementById('popular-foods-data').textContent || '[]');
+    const initialItems = JSON.parse(document.getElementById('initial-meal-items').textContent || '[]');
+
+    const searchInput = document.getElementById('food-search-input');
+    const categorySelect = document.getElementById('food-category-filter');
+    const resultsBox = document.getElementById('food-results');
+
+    const previewBox = document.getElementById('food-preview');
+    const previewName = document.getElementById('preview-name');
+    const previewMeta = document.getElementById('preview-meta');
+    const previewCategory = document.getElementById('preview-category');
+    const previewPer100g = document.getElementById('preview-per100g');
+    const previewGrams = document.getElementById('preview-grams');
+    const servingPills = document.getElementById('serving-pills');
+    const previewCalculated = document.getElementById('preview-calculated');
+    const addFoodBtn = document.getElementById('add-food-btn');
+
+    const mealItemsList = document.getElementById('meal-items-list');
+    const mealItemsEmpty = document.getElementById('meal-items-empty');
+    const mealItemCount = document.getElementById('meal-item-count');
+    const totalsBar = document.getElementById('meal-totals-bar');
+    const totalKcalEl = document.getElementById('total-kcal');
+    const totalMacrosEl = document.getElementById('total-macros');
+    const itemsJsonInput = document.getElementById('items-json-input');
+    const builderForm = document.getElementById('meal-builder-form');
+    const filterTypeSelect = document.getElementById('meal-filter-type');
+
+    let selectedFood = null;
+    let currentSuggestions = [];
+    let activeIdx = -1;
+    let mealItems = initialItems.map(f => ({
+        food: f,
+        quantity_g: Number(f.quantity_g || f.serving_grams || 100),
+    }));
+    let debounceTimer = null;
+
+    const round1 = n => Math.round(n * 10) / 10;
+
+    function calcFor(food, grams) {
+        const g = Math.max(0, Number(grams) || 0);
+        const factor = g / 100;
+        return {
+            calories: Math.round(food.calories_per_100g * factor * 10) / 10,
+            protein_g: round1(food.protein_per_100g * factor),
+            carbs_g: round1(food.carbs_per_100g * factor),
+            fat_g: round1(food.fat_per_100g * factor),
+            fiber_g: round1(food.fiber_per_100g * factor),
+        };
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function renderSuggestions(foods) {
+        currentSuggestions = foods;
+        activeIdx = -1;
+        if (!foods.length) {
+            resultsBox.innerHTML = '<div class="small muted" style="padding:12px">No matching foods found. Try another spelling (e.g. chapathi, porotta, sambar, egg).</div>';
+            resultsBox.hidden = false;
+            return;
+        }
+        resultsBox.innerHTML = foods.map((f, idx) => `
+            <button type="button" class="food-option" data-idx="${idx}" role="option">
+                <div class="food-option-main">
+                    <strong>${escapeHtml(f.name)}</strong>
+                    <span class="food-option-meta">${escapeHtml(f.category_label)} · ${escapeHtml(f.serving_label)} · P ${f.protein_per_100g}g · C ${f.carbs_per_100g}g · F ${f.fat_per_100g}g / 100g</span>
+                </div>
+                <span class="food-option-kcal">${Math.round(f.calories_per_100g)} kcal/100g</span>
+            </button>
+        `).join('');
+        resultsBox.hidden = false;
+    }
+
+    async function fetchFoods() {
+        const q = searchInput.value.trim();
+        const cat = categorySelect.value;
+        if (!q && !cat) {
+            renderSuggestions(popularFoods);
+            return;
+        }
+        try {
+            const url = `${searchUrl}?q=${encodeURIComponent(q)}&category=${encodeURIComponent(cat)}&limit=20`;
+            const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!res.ok) return;
+            const data = await res.json();
+            renderSuggestions(data.foods || []);
+        } catch (err) {
+            // Keep UI usable even if a transient request fails
+        }
+    }
+
+    function selectFood(food) {
+        selectedFood = food;
+        resultsBox.hidden = true;
+        previewBox.hidden = false;
+        previewName.textContent = food.name;
+        previewMeta.textContent = `Typical serving: ${food.serving_label} · Source: ${food.source || 'USDA / IFCT'}`;
+        previewCategory.textContent = food.category_label;
+        previewPer100g.innerHTML = `
+            <span class="nut-pill kcal">${Math.round(food.calories_per_100g)} kcal</span>
+            <span class="nut-pill">Protein ${food.protein_per_100g} g</span>
+            <span class="nut-pill">Carbs ${food.carbs_per_100g} g</span>
+            <span class="nut-pill">Fat ${food.fat_per_100g} g</span>
+            <span class="nut-pill">Fiber ${food.fiber_per_100g} g</span>
+        `;
+
+        const srv = Number(food.serving_grams) || 100;
+        const buttons = [
+            { label: `${food.serving_label}`, grams: srv },
+            { label: '100 g', grams: 100 },
+            { label: `0.5× (${Math.max(1, Math.round(srv * 0.5))} g)`, grams: Math.max(1, Math.round(srv * 0.5)) },
+            { label: `2× (${Math.round(srv * 2)} g)`, grams: Math.round(srv * 2) },
+        ];
+        // Deduplicate buttons with identical gram amounts while keeping clear labels
+        const seenGrams = new Set();
+        servingPills.innerHTML = buttons.filter(b => {
+            if (seenGrams.has(b.grams) && b.label === '100 g') return false;
+            seenGrams.add(b.grams);
+            return true;
+        }).map(b => `<button type="button" class="serving-btn" data-grams="${b.grams}">${escapeHtml(b.label)}</button>`).join('');
+
+        previewGrams.value = srv;
+        updatePreviewCalculation();
+    }
+
+    function updatePreviewCalculation() {
+        if (!selectedFood) return;
+        const g = Math.max(0, Number(previewGrams.value) || 0);
+        const c = calcFor(selectedFood, g);
+        previewCalculated.innerHTML = `For <strong>${g} g</strong>: <strong>${Math.round(c.calories)} kcal</strong> · P ${c.protein_g} g · C ${c.carbs_g} g · F ${c.fat_g} g · Fiber ${c.fiber_g} g`;
+    }
+
+    function renderMealItems() {
+        mealItemCount.textContent = mealItems.length;
+        mealItemsEmpty.hidden = mealItems.length > 0;
+        totalsBar.hidden = mealItems.length === 0;
+
+        let sumCal = 0, sumP = 0, sumC = 0, sumF = 0, sumFib = 0;
+        mealItemsList.innerHTML = mealItems.map((entry, idx) => {
+            const c = calcFor(entry.food, entry.quantity_g);
+            sumCal += c.calories;
+            sumP += c.protein_g;
+            sumC += c.carbs_g;
+            sumF += c.fat_g;
+            sumFib += c.fiber_g;
+            return `
+                <div class="meal-item-row" data-idx="${idx}">
+                    <div>
+                        <strong style="font-size:.92rem">${escapeHtml(entry.food.name)}</strong>
+                        <div class="meal-item-sub">P ${c.protein_g} g · C ${c.carbs_g} g · F ${c.fat_g} g · Fiber ${c.fiber_g} g</div>
+                    </div>
+                    <div>
+                        <input type="number" class="item-qty-input" data-idx="${idx}" min="1" max="5000" step="1" value="${entry.quantity_g}" aria-label="Quantity in grams for ${escapeHtml(entry.food.name)}">
+                    </div>
+                    <span class="meal-item-kcal">${Math.round(c.calories)} kcal</span>
+                    <button type="button" class="btn-danger btn-sm remove-item-btn" data-idx="${idx}" aria-label="Remove ${escapeHtml(entry.food.name)}">Remove</button>
+                </div>
+            `;
+        }).join('');
+
+        totalKcalEl.textContent = `${Math.round(sumCal)} kcal`;
+        totalMacrosEl.textContent = `Protein ${round1(sumP)} g · Carbs ${round1(sumC)} g · Fat ${round1(sumF)} g · Fiber ${round1(sumFib)} g`;
+        itemsJsonInput.value = JSON.stringify(mealItems.map(entry => ({
+            food_id: entry.food.id,
+            quantity_g: entry.quantity_g,
+        })));
+    }
+
+    searchInput.addEventListener('focus', () => {
+        if (!searchInput.value.trim() && !categorySelect.value) {
+            renderSuggestions(popularFoods);
+        } else {
+            fetchFoods();
+        }
+    });
+
+    searchInput.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(fetchFoods, 140);
+    });
+
+    categorySelect.addEventListener('change', fetchFoods);
+
+    searchInput.addEventListener('keydown', e => {
+        if (resultsBox.hidden || !currentSuggestions.length) return;
+        const opts = resultsBox.querySelectorAll('.food-option');
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            activeIdx = Math.min(currentSuggestions.length - 1, activeIdx + 1);
+            opts.forEach((o, i) => o.classList.toggle('active', i === activeIdx));
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            activeIdx = Math.max(0, activeIdx - 1);
+            opts.forEach((o, i) => o.classList.toggle('active', i === activeIdx));
+        } else if (e.key === 'Enter' && activeIdx >= 0) {
+            e.preventDefault();
+            selectFood(currentSuggestions[activeIdx]);
+        }
+    });
+
+    resultsBox.addEventListener('click', e => {
+        const btn = e.target.closest('.food-option');
+        if (!btn) return;
+        const idx = Number(btn.dataset.idx);
+        if (currentSuggestions[idx]) selectFood(currentSuggestions[idx]);
+    });
+
+    document.addEventListener('click', e => {
+        if (!e.target.closest('.food-search-box')) resultsBox.hidden = true;
+    });
+
+    servingPills.addEventListener('click', e => {
+        const btn = e.target.closest('.serving-btn');
+        if (!btn) return;
+        previewGrams.value = btn.dataset.grams;
+        updatePreviewCalculation();
+    });
+
+    previewGrams.addEventListener('input', updatePreviewCalculation);
+
+    addFoodBtn.addEventListener('click', () => {
+        if (!selectedFood) return;
+        const qty = Number(previewGrams.value);
+        if (!qty || qty < 1 || qty > 5000) {
+            alert('Please enter a valid quantity between 1 and 5000 grams.');
+            previewGrams.focus();
+            return;
+        }
+        const existing = mealItems.find(it => it.food.id === selectedFood.id);
+        if (existing) {
+            existing.quantity_g = Math.min(5000, round1(existing.quantity_g + qty));
+        } else {
+            mealItems.push({ food: selectedFood, quantity_g: round1(qty) });
+        }
+        renderMealItems();
+        searchInput.value = '';
+        previewBox.hidden = true;
+        selectedFood = null;
+        searchInput.focus();
+    });
+
+    mealItemsList.addEventListener('input', e => {
+        if (!e.target.classList.contains('item-qty-input')) return;
+        const idx = Number(e.target.dataset.idx);
+        const val = Number(e.target.value);
+        if (mealItems[idx] && val >= 1 && val <= 5000) {
+            mealItems[idx].quantity_g = round1(val);
+            // Update row kcal & totals without losing focus on input
+            const row = e.target.closest('.meal-item-row');
+            const c = calcFor(mealItems[idx].food, val);
+            row.querySelector('.meal-item-sub').textContent = `P ${c.protein_g} g · C ${c.carbs_g} g · F ${c.fat_g} g · Fiber ${c.fiber_g} g`;
+            row.querySelector('.meal-item-kcal').textContent = `${Math.round(c.calories)} kcal`;
+            let sumCal = 0, sumP = 0, sumC = 0, sumF = 0, sumFib = 0;
+            mealItems.forEach(entry => {
+                const n = calcFor(entry.food, entry.quantity_g);
+                sumCal += n.calories; sumP += n.protein_g; sumC += n.carbs_g; sumF += n.fat_g; sumFib += n.fiber_g;
+            });
+            totalKcalEl.textContent = `${Math.round(sumCal)} kcal`;
+            totalMacrosEl.textContent = `Protein ${round1(sumP)} g · Carbs ${round1(sumC)} g · Fat ${round1(sumF)} g · Fiber ${round1(sumFib)} g`;
+            itemsJsonInput.value = JSON.stringify(mealItems.map(entry => ({
+                food_id: entry.food.id,
+                quantity_g: entry.quantity_g,
+            })));
+        }
+    });
+
+    mealItemsList.addEventListener('click', e => {
+        const btn = e.target.closest('.remove-item-btn');
+        if (!btn) return;
+        const idx = Number(btn.dataset.idx);
+        mealItems.splice(idx, 1);
+        renderMealItems();
+    });
+
+    builderForm.addEventListener('submit', e => {
+        if (!mealItems.length) {
+            e.preventDefault();
+            alert('Please search and add at least one food item to this meal before saving.');
+            searchInput.focus();
+            return;
+        }
+        itemsJsonInput.value = JSON.stringify(mealItems.map(entry => ({
+            food_id: entry.food.id,
+            quantity_g: entry.quantity_g,
+        })));
+    });
+
+    if (filterTypeSelect) {
+        filterTypeSelect.addEventListener('change', () => {
+            const wanted = filterTypeSelect.value;
+            document.querySelectorAll('#logged-meals-body tr[data-meal-type]').forEach(tr => {
+                tr.hidden = Boolean(wanted && tr.dataset.mealType !== wanted);
+            });
+        });
+    }
+
+    renderMealItems();
+})();
+</script>
+{% endblock %}

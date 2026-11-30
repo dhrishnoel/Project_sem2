@@ -1,0 +1,13 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Access denied{% endblock %}
+{% block content %}
+<div class="card denied">
+    <div class="big">403</div>
+    <h1>Access denied</h1>
+    <p class="muted" style="margin:10px 0 20px">You do not have permission to open this page with your current role{% if role %} (<strong>{{ role }}</strong>){% endif %}.</p>
+    <div class="btn-row" style="justify-content:center">
+        {% if role %}<a class="btn" href="{% url 'home' %}">Go to my dashboard</a>{% endif %}
+        <a class="btn btn-ghost" href="{% url 'landing' %}">Home</a>
+    </div>
+</div>
+{% endblock %}

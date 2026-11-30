@@ -1,0 +1,25 @@
+{% extends 'tracker/admin_base.html' %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Tracker categories</h1><p>Deleting a category never deletes user records: records are stored separately.</p></div></div>
+<div class="grid split">
+    <div class="card"><h2>Existing categories</h2>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Name</th><th>Description</th><th class="num">Entries</th><th>Status</th><th></th></tr></thead><tbody>
+        {% for row in rows %}{% with c=row.c %}
+            <tr><td><strong>{{ c.name }}</strong>{% if c.is_system %} <span class="badge">built-in</span>{% endif %}</td>
+                <td class="small">{{ c.description|default:"–" }}</td>
+                <td class="num">{% if row.records is None %}–{% else %}{{ row.records }}{% endif %}</td>
+                <td>{% if c.is_active %}<span class="badge active">Active</span>{% else %}<span class="badge inactive">Inactive</span>{% endif %}</td>
+                <td class="actions">
+                    <a class="btn btn-ghost btn-sm" href="{% url 'edit_category' c.id %}">Edit</a>
+                    <form method="post" action="{% url 'toggle_category' c.id %}">{% csrf_token %}<button class="btn-ghost btn-sm">{% if c.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>
+                    {% if not c.is_system %}<a class="btn btn-danger btn-sm" href="{% url 'delete_category' c.id %}">Delete</a>{% endif %}
+                </td></tr>
+        {% endwith %}{% empty %}<tr><td colspan="5" class="empty">No categories.</td></tr>{% endfor %}
+        </tbody></table></div>
+        <p class="small muted" style="margin-top:10px">Deactivating “Menstrual Tracking” hides the cycle feature for every user (their saved entries are kept).</p></div>
+    <div class="card"><h2>Add a category</h2>
+        <form method="post" novalidate>{% csrf_token %}{{ form.non_field_errors }}{{ form.as_p }}<button>Add category</button></form></div>
+</div>
+{% endblock %}

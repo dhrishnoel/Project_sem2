@@ -1,0 +1,13 @@
+<div class="card session-card">
+    <h2>Your session</h2>
+    <div class="session-count">{{ session.visit_count }}</div>
+    <p class="session-msg">You have visited this website {{ session.visit_count }} time{{ session.visit_count|pluralize }} during your current session.</p>
+    <dl class="session-meta">
+        <div><dt>Username</dt><dd>{{ session.username }}</dd></div>
+        <div><dt>User ID</dt><dd>{{ session.user_id }}</dd></div>
+        <div><dt>Role</dt><dd style="text-transform:capitalize">{{ session.role }}</dd></div>
+        <div><dt>Session key</dt><dd>{{ session.key_preview }}</dd></div>
+        <div><dt>Logged in</dt><dd>{{ session.login_time|date:"j M, H:i" }}</dd></div>
+        <div><dt>Expires</dt><dd>{% if session.browser_close %}when browser closes{% else %}{{ session.expires|date:"j M, H:i" }}{% endif %}</dd></div>
+    </dl>
+</div>

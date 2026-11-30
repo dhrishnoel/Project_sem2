@@ -1,0 +1,30 @@
+{% extends 'tracker/base.html' %}
+{% block title %}History{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Health history</h1><p>Every daily log you have saved. These are private to you. Administrators see only anonymous totals unless they must investigate a problem, and that is logged.</p></div>
+    <a class="btn" href="{% url 'tracker' %}">+ New daily log</a>
+</div>
+<div class="card">
+    <div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th class="num">Water (L)</th><th class="num">Sleep (h)</th><th class="num">Steps</th><th>Mood</th><th class="num">Weight (kg)</th><th></th></tr></thead>
+        <tbody>
+        {% for record in records %}
+            <tr>
+                <td>{{ record.date|date:"D, j M Y" }}</td>
+                <td class="num">{{ record.water }}</td><td class="num">{{ record.sleep }}</td><td class="num">{{ record.steps }}</td>
+                <td>{{ record.mood }}/5</td>
+                <td class="num">{% if record.weight_kg %}{{ record.weight_kg }}{% else %}–{% endif %}</td>
+                <td class="actions">
+                    <a class="btn btn-ghost btn-sm" href="{% url 'update' record.id %}">Edit</a>
+                    <form method="POST" action="{% url 'delete' record.id %}" data-confirm="Delete the record for {{ record.date|date:'j M Y' }}?">{% csrf_token %}
+                        <button type="submit" class="btn-danger btn-sm">Delete</button></form>
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="7" class="empty">No health records found. <a href="{% url 'tracker' %}">Add one</a>.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+</div>
+{% endblock %}

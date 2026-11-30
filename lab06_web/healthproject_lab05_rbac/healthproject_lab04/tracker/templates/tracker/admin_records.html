@@ -1,0 +1,41 @@
+{% extends 'tracker/admin_base.html' %}
+{% block title %}Health records{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Health records</h1><p>{{ total }} entr{{ total|pluralize:"y,ies" }}. Values are hidden by default to protect privacy.</p></div></div>
+<div class="stack">
+<div class="notice">Reveal values only when necessary for legitimate administration. Every reveal and deletion is written to the audit log. Menstrual-cycle data is never available here.</div>
+<div class="card">
+    <form method="get" class="filter-row wrap">
+        <input type="text" name="user" value="{{ f_user }}" placeholder="User (username or email)" aria-label="Filter by user">
+        <select name="category" aria-label="Filter by category"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.slug }}" {% if f_cat == c.slug %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+        <label class="inline-label">From <input type="date" name="date_from" value="{{ f_from }}"></label>
+        <label class="inline-label">To <input type="date" name="date_to" value="{{ f_to }}"></label>
+        <label class="inline-label"><input type="checkbox" name="flagged" value="1" {% if f_flagged %}checked{% endif %}> Flagged only</label>
+        <button class="btn-sm">Filter</button><a class="btn btn-ghost btn-sm" href="{% url 'admin_records' %}">Clear</a>
+    </form>
+
+    {% if not revealed and page.object_list %}
+    <form method="post" style="margin-bottom:12px">{% csrf_token %}<input type="hidden" name="reveal" value="1">
+        {% for k, v in filters.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+        <button class="btn-ghost btn-sm">Reveal values on this page (logged)</button></form>
+    {% elif revealed %}<p class="small muted">Values revealed for this page and logged.</p>{% endif %}
+
+    <div class="table-wrap"><table>
+        <thead><tr><th>User</th><th>Date</th><th>Category</th><th>Entry</th><th>Flags</th><th></th></tr></thead>
+        <tbody>
+        {% for r in page.object_list %}
+            <tr>
+                <td>{% if r.user %}{{ r.user.username }}{% else %}<span class="muted">Unassigned legacy record</span>{% endif %}</td>
+                <td class="small">{{ r.date|date:"j M Y" }}</td>
+                <td>{{ r.category }}</td>
+                <td>{% if r.summary %}{{ r.summary }}{% else %}<span class="muted">•••• hidden</span>{% endif %}</td>
+                <td>{% for f in r.flags %}<span class="badge pending">{{ f }}</span> {% empty %}<span class="muted small">–</span>{% endfor %}</td>
+                <td class="actions">{% if r.deletable %}<a class="btn btn-danger btn-sm" href="{% url 'delete_record' r.kind r.id %}">Delete</a>{% endif %}</td>
+            </tr>
+        {% empty %}<tr><td colspan="6" class="empty">No records match these filters.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+    {% include 'tracker/_pager.html' %}
+</div>
+</div>
+{% endblock %}

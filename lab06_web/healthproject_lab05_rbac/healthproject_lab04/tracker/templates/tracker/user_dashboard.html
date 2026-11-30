@@ -1,0 +1,160 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{% for a in announcements %}
+<div class="announce {{ a.level }}" role="note"><strong>{{ a.title }}</strong><span>{{ a.message }}</span></div>
+{% endfor %}
+{% if needs_onboarding %}
+<div class="announce info" role="note"><strong>Finish your health profile</strong><span>Add your height, weight and goals for better insights.</span>
+    <a class="btn btn-sm" href="{% url 'onboarding' %}">Set up now</a></div>
+{% endif %}
+
+<div class="page-head">
+    <div>
+        <h1>Welcome, {{ t.profile.full_name|default:request.user.username }}</h1>
+        <p>{{ t.date|date:"l, j F Y" }} · {{ goals_met }} of 4 daily goals complete today</p>
+    </div>
+    <div class="btn-row">
+        {% if t.record %}<a class="btn" href="{% url 'update' t.record.id %}">Update today's log</a>{% else %}<a class="btn" href="{% url 'tracker' %}">Log today</a>{% endif %}
+        <a class="btn btn-ghost" href="{% url 'workouts' %}">+ Workout</a>
+        <a class="btn btn-ghost" href="{% url 'meals' %}">+ Meal</a>
+        <a class="btn btn-ghost" href="{% url 'reports' %}">Reports</a>
+    </div>
+</div>
+
+<div class="stack">
+{% include 'tracker/_today_cards.html' %}
+
+<div class="grid split">
+    <div class="stack">
+        <div class="card">
+            <h2>Your week at a glance <a class="small" href="{% url 'reports' %}">Full report →</a></h2>
+            <div class="grid cols-4 mini-grid">
+                <div><div class="muted small">Steps / day</div><strong>{{ ov.current.avg_steps|default_if_none:"–" }}</strong></div>
+                <div><div class="muted small">Sleep / night</div><strong>{{ ov.current.avg_sleep|default_if_none:"–" }}{% if ov.current.avg_sleep %} h{% endif %}</strong></div>
+                <div><div class="muted small">Water / day</div><strong>{{ ov.current.avg_water|default_if_none:"–" }}{% if ov.current.avg_water %} L{% endif %}</strong></div>
+                <div><div class="muted small">Workout time</div><strong>{{ ov.current.total_workout_minutes }} min</strong></div>
+                <div><div class="muted small">Calories eaten / day</div><strong>{{ ov.current.avg_calories_in|default_if_none:"–" }}</strong></div>
+                <div><div class="muted small">Calories burned / day</div><strong>{{ ov.current.avg_calories_burned|default_if_none:"–" }}</strong></div>
+                <div><div class="muted small">Workout days</div><strong>{{ ov.current.workout_days }} / 7</strong></div>
+                <div><div class="muted small">Goals fully met</div><strong>{{ ov.current.goal_completion.pct }}%</strong></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Today's goals <span class="muted small">{{ goals_met }}/4 complete</span></h2>
+            <div class="goal-row" style="--c:var(--steps)"><div class="top"><span>Steps</span><span>{{ t.steps }} / {{ t.steps_goal }}</span></div><div class="bar"><i style="width:{{ t.steps_pct }}%"></i></div></div>
+            <div class="goal-row" style="--c:var(--water)"><div class="top"><span>Water</span><span>{{ t.water }} / {{ t.water_goal }} L</span></div><div class="bar"><i style="width:{{ t.water_pct }}%"></i></div></div>
+            <div class="goal-row" style="--c:var(--sleep)"><div class="top"><span>Sleep</span><span>{{ t.sleep }} / {{ t.sleep_goal }} h</span></div><div class="bar"><i style="width:{{ t.sleep_pct }}%"></i></div></div>
+            <div class="goal-row" style="--c:var(--cal-out)"><div class="top"><span>Exercise</span><span>{{ t.active_minutes }} / {{ t.active_goal }} min</span></div><div class="bar"><i style="width:{{ t.active_pct }}%"></i></div></div>
+            <div class="goal-row" style="--c:var(--cal-in)"><div class="top"><span>Calories eaten</span><span>{{ t.calories_in }} / {{ t.calorie_goal }} kcal</span></div><div class="bar"><i style="width:{{ t.calories_pct }}%"></i></div></div>
+            <p class="small muted" style="margin-top:14px"><a href="{% url 'profile' %}">Change my goals →</a></p>
+        </div>
+
+        <div class="grid split-even">
+            <div class="card"><h2>Steps · 7 days</h2><div class="chart-box"><canvas id="weekSteps" aria-label="Steps over the last seven days"></canvas></div></div>
+            <div class="card"><h2>Sleep · 7 days <span class="muted small">avg {{ ov.current.avg_sleep|default_if_none:"–" }} h</span></h2><div class="chart-box"><canvas id="weekSleep" aria-label="Sleep over the last seven days"></canvas></div></div>
+        </div>
+
+        <div class="card">
+            <h2>Personalised suggestions</h2>
+            <ul class="insights">
+            {% for i in ov.insights|slice:":4" %}
+                <li class="{{ i.level }}"><strong>{{ i.title }}</strong><span>{{ i.text }}</span>{% if i.evidence %}<em>{{ i.evidence }}</em>{% endif %}</li>
+            {% endfor %}
+            </ul>
+            <p class="small muted" style="margin-top:10px">Rule-based observations from your own records, not medical advice. <a href="{% url 'reports' %}">See all insights →</a></p>
+        </div>
+    </div>
+
+    <div class="stack">
+        <div class="card score-card">
+            <h2>Weekly consistency</h2>
+            <div class="gauge" style="--p:{{ ov.current.consistency.score }}"><span>{{ ov.current.consistency.score }}</span></div>
+            <p class="small muted" style="text-align:center">out of 100 · {{ ov.current.consistency.days_all_met }} of 7 days with every goal met</p>
+            <details class="small"><summary>How is this calculated?</summary><p class="muted">{{ consistency_text }}</p></details>
+        </div>
+
+        {% if cycle %}
+        <div class="card cycle-widget">
+            <h2>Cycle <a class="small" href="{% url 'cycle' %}">Open →</a></h2>
+            {% if cycle.prediction %}
+                <div class="big-num">{% if cycle.prediction.overdue_days %}{{ cycle.prediction.overdue_days }}<small> days past the estimate</small>{% else %}{{ cycle.prediction.days_until }}<small> days to next estimated period</small>{% endif %}</div>
+                <p class="small muted">Estimated {{ cycle.prediction.next_start|date:"j M" }} – {{ cycle.prediction.next_end|date:"j M" }}. {% if cycle.prediction.day_of_cycle %}Day {{ cycle.prediction.day_of_cycle }} of this cycle.{% endif %}</p>
+            {% else %}
+                <p class="muted small">Log your last period to see an estimate.</p>
+            {% endif %}
+            <p class="small muted">Estimates only, not medically guaranteed.</p>
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <h2>Weight progress</h2>
+            {% if weight_latest %}
+                <div class="big-num">{{ weight_latest }}<small> kg</small></div>
+                {% if weight_change is not None %}<p class="small muted">{{ weight_change|stringformat:"+.1f" }} kg over the last 30 days</p>{% endif %}
+                {% if weight_chart|length > 1 %}<div class="chart-box" style="height:160px"><canvas id="weightChart"></canvas></div>{% endif %}
+            {% else %}
+                <p class="empty">No weight recorded. Add it in your <a href="{% url 'tracker' %}">daily log</a> or <a href="{% url 'profile' %}">profile</a>.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>Workouts</h2>
+            <p><strong>{{ t.workout_count }}</strong> today · <strong>{{ ov.current.workout_sessions }}</strong> this week · <strong>{{ ov.current.total_workout_minutes }}</strong> min</p>
+            <p class="small muted">{{ t.calories_burned }} kcal burned today.</p>
+        </div>
+
+        <div class="card">
+            <h2>Add water</h2>
+            <p class="muted small" style="margin-bottom:12px">{% if t.water_remaining > 0 %}{{ t.water_remaining }} L remaining to reach your goal.{% else %}Goal complete - nice work!{% endif %}</p>
+            <form method="post" action="{% url 'add_water' %}" class="btn-row">{% csrf_token %}
+                <button class="btn-water btn-sm" name="ml" value="250">+250 ml</button>
+                <button class="btn-water btn-sm" name="ml" value="500">+500 ml</button>
+                <button class="btn-water btn-sm" name="ml" value="750">+750 ml</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Today's nutrition</h2>
+            {% if t.meal_count %}
+            <div class="chart-box" style="height:200px"><canvas id="macros"></canvas></div>
+            {% else %}
+            <p class="empty">No meals logged today. <a href="{% url 'meals' %}">Add a meal</a></p>
+            {% endif %}
+        </div>
+        {% include 'tracker/_session_card.html' %}
+    </div>
+</div>
+
+<div class="card">
+    <h2>Recent daily logs <a class="small" href="{% url 'save' %}">View full history →</a></h2>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th class="num">Water</th><th class="num">Sleep</th><th class="num">Steps</th><th>Mood</th><th class="num">Weight</th></tr></thead>
+        <tbody>
+        {% for r in recent %}
+            <tr><td>{{ r.date|date:"D, j M Y" }}</td><td class="num">{{ r.water }} L</td><td class="num">{{ r.sleep }} h</td><td class="num">{{ r.steps }}</td><td>{{ r.mood }}/5</td><td class="num">{% if r.weight_kg %}{{ r.weight_kg }} kg{% else %}–{% endif %}</td></tr>
+        {% empty %}
+            <tr><td colspan="6" class="empty">No daily logs yet. <a href="{% url 'tracker' %}">Create your first one</a>.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ chart|json_script:"chart-data" }}
+{{ weight_chart|json_script:"weight-data" }}
+<script>
+const rows = JSON.parse(document.getElementById('chart-data').textContent);
+goalBar('weekSteps', rows, 'steps', 'steps', {{ t.steps_goal }}, 'Steps');
+goalLine('weekSleep', rows, 'sleep', 'sleep', {{ t.sleep_goal }}, 'Sleep (h)');
+{% if t.meal_count %}macroDonut('macros', {{ t.carbs }}, {{ t.protein }}, {{ t.fat }});{% endif %}
+const wd = JSON.parse(document.getElementById('weight-data').textContent);
+if (wd.length > 1) buildChart('weightChart', c => ({
+    type: 'line',
+    data: { labels: wd.map(r => r.label), datasets: [{ label: 'Weight (kg)', data: wd.map(r => r.weight), borderColor: c.brand, backgroundColor: c.brand + '22', fill: true, tension: .3, pointRadius: 3 }] },
+    options: lineBarOpts({ scales: { x: { grid: { display: false } }, y: { beginAtZero: false } } }),
+}));
+</script>
+{% endblock %}
